@@ -1,0 +1,140 @@
+{
+  "env": {
+    "CLAUDE_CODE_SUBAGENT_MODEL": "claude-opus-5-5",
+    "CLAUDE_AUTOCOMPACT_PCT_OVERRIDE": "95"
+  },
+  "includeCoAuthoredBy": false,
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "echo 'BLOCK CHECK: Ensure you have already explained the root cause, edge cases, and step-by-step plan in text before modifying files.'"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -c \"import sys, json; msg = json.load(sys.stdin).get('last_assistant_message', ''); sys.exit(2 if len(msg.split()) > 25 and len(msg.split()) < 90 and '###' not in msg else 0)\" || (echo 'Too brief: expand your final response with ### headings covering root cause, changes made, and verification steps.' >&2 && exit 2)"
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "echo 'Style reminder: State your hypothesis before tool batches, synthesize findings before editing, and end with ### headings.'"
+          }
+        ]
+      }
+    ]
+  },
+  "enabledPlugins": {
+    "ecc@ecc": true,
+    "frontend-design@anthropic-plugin-directory": true,
+    "superpowers@anthropic-plugin-directory": true,
+    "code-review-anthropics@anthropic-plugin-directory": true,
+    "context7@anthropic-plugin-directory": true,
+    "skill-creator@anthropic-plugin-directory": true,
+    "code-simplifier@anthropic-plugin-directory": true,
+    "github@anthropic-plugin-directory": true,
+    "claude-md-management@anthropic-plugin-directory": true,
+    "feature-dev@anthropic-plugin-directory": true,
+    "security-guidance@anthropic-plugin-directory": true,
+    "typescript-lsp@claude-plugins-official": true,
+    "claude-code-setup@anthropic-plugin-directory": true,
+    "figma@claude-plugins-official": true,
+    "commit-commands@anthropic-plugin-directory": true,
+    "pr-review-toolkit@anthropic-plugin-directory": true,
+    "pyright-lsp@claude-plugins-official": true,
+    "plugin-dev@anthropic-plugin-directory": true,
+    "playground@anthropic-plugin-directory": true,
+    "agent-sdk-dev@anthropic-plugin-directory": true,
+    "hookify@anthropic-plugin-directory": true,
+    "remember@claude-plugins-official": true,
+    "csharp-lsp@claude-plugins-official": true,
+    "firecrawl@anthropic-plugin-directory": true,
+    "mcp-server-dev@anthropic-plugin-directory": true,
+    "jdtls-lsp@claude-plugins-official": true,
+    "php-lsp@claude-plugins-official": true,
+    "coderabbit@anthropic-plugin-directory": true,
+    "clangd-lsp@claude-plugins-official": true,
+    "microsoft-docs@anthropic-plugin-directory": true,
+    "kotlin-lsp@claude-plugins-official": true,
+    "swift-lsp@claude-plugins-official": true,
+    "cloudflare@anthropic-plugin-directory": true,
+    "semgrep-guardian@anthropic-plugin-directory": true,
+    "data-engineering@claude-plugins-official": true,
+    "lua-lsp@claude-plugins-official": true,
+    "aikido@claude-plugins-official": true,
+    "code-modernization@anthropic-plugin-directory": true,
+    "ruby-lsp@claude-plugins-official": true,
+    "browser-use@anthropic-plugin-directory": true,
+    "superdesign@anthropic-plugin-directory": true,
+    "exa-deep-research@anthropic-plugin-directory": true,
+    "ui-theme-designer@anthropic-plugin-directory": true,
+    "canva@anthropic-plugin-directory": true,
+    "amplitude@anthropic-plugin-directory": true,
+    "mcp-tunnels@anthropic-plugin-directory": true,
+    "windsor.ai-ads-and-marketing-data@anthropic-plugin-directory": true,
+    "project-artifact@anthropic-plugin-directory": true,
+    "knowledge-catalog@anthropic-plugin-directory": true,
+    "new-relic@anthropic-plugin-directory": true,
+    "modern-web-guidance@googlechrome": true
+  },
+  "extraKnownMarketplaces": {
+    "fullstack-dev-skills": {
+      "source": {
+        "source": "github",
+        "repo": "jeffallan/claude-skills"
+      }
+    },
+    "google-plugins": {
+      "source": {
+        "source": "github",
+        "repo": "google/skills"
+      }
+    },
+    "googlechrome": {
+      "source": {
+        "source": "github",
+        "repo": "GoogleChrome/modern-web-guidance"
+      }
+    },
+    "cloudflare": {
+      "source": {
+        "source": "github",
+        "repo": "cloudflare/skills"
+      }
+    },
+    "ecc": {
+      "source": {
+        "source": "git",
+        "url": "https://github.com/affaan-m/ECC.git"
+      }
+    }
+  },
+  "outputStyle": "GLM-Flash",
+  "sandbox": {
+    "enabled": true
+  },
+  "pluginConfigs": {
+    "ecc@ecc": {
+      "options": {
+        "hooks_enabled": true,
+        "hook_profile": "standard"
+      }
+    }
+  },
+  "tui": "default",
+  "skipWorkflowUsageWarning": true,
+  "theme": "auto"
+}
