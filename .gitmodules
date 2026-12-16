@@ -1,0 +1,3 @@
+[submodule "fullstack-dev-skills"]
+	path = fullstack-dev-skills
+	url = https://github.com/Jeffallan/claude-skills.git
