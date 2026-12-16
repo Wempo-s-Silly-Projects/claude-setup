@@ -74,6 +74,6 @@ date -u +%Y-%m-%dT%H:%M:%SZ > "$DEST/.claude-setup-installed"
 
 # Plugins last, and never fatal: the setup above is already in place.
 if [ "$PLUGINS" = 1 ] && [ "${CLAUDE_SETUP_SKIP_PLUGINS:-}" != 1 ]; then
-  CLAUDE_CONFIG_DIR="$DEST" python3 "$SRC/cloud/install-plugins.py" "$SRC/settings.json" \
+  CLAUDE_SETUP_CLOUD="$CLOUD" CLAUDE_CONFIG_DIR="$DEST" python3 "$SRC/cloud/install-plugins.py" "$SRC/settings.json" \
     || echo "claude-setup: plugin step failed, carrying on without it"
 fi

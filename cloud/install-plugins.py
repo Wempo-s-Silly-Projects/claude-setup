@@ -29,6 +29,14 @@ COMMAND_TIMEOUT_SECONDS = 60
 # Never installed, even if settings.json lists them: their hooks need a login
 # in a browser, and without one they block every Write, Edit and Bash call.
 NEVER_INSTALL = {"semgrep-guardian@anthropic-plugin-directory"}
+
+# Cloud sessions never start plugin language servers (Claude Code docs,
+# "Code intelligence"), so the *-lsp plugins only cost install time there.
+CLOUD = os.environ.get("CLAUDE_SETUP_CLOUD") == "1"
+
+
+def skipped_here(name):
+    return name in NEVER_INSTALL or (CLOUD and name.split("@")[0].endswith("-lsp"))
 # Dropped from the setup on 2026-12-16 (not used for forum work). Uninstalled
 # where an older run of this installer put them, so they stop loading.
 RETIRED = {
@@ -112,7 +120,7 @@ def add_marketplaces(settings):
 def install_plugins(settings):
     wanted = [
         name for name, on in settings.get("enabledPlugins", {}).items()
-        if on and name not in NEVER_INSTALL
+        if on and not skipped_here(name)
     ]
     failed = []
     for plugin in wanted:

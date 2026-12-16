@@ -48,7 +48,34 @@ Run these inside Claude Code:
 
 In a cloud session none of this is typed by hand: `install.sh --cloud`
 installs the same list from `settings.json` (see
-[cloud/README.md](cloud/README.md#plugins)).
+[cloud/README.md](cloud/README.md#plugins)), minus the three `*-lsp`
+plugins: cloud sessions never start plugin language servers, so they would
+only cost install time.
+
+## Language servers (the `*-lsp` plugins)
+
+On your own machine each LSP plugin needs its language server binary on
+`PATH`, or `/plugin` shows `Executable not found in $PATH` on its Errors tab:
+
+```sh
+pnpm add -g typescript-language-server typescript   # typescript-lsp
+pnpm add -g pyright                                  # pyright-lsp
+gem install ruby-lsp                                 # ruby-lsp
+```
+
+## Account plugins are off in Claude Code
+
+`settings.json` sets `syncClaudeAiPlugins: false`, so the plugins switched on
+for your claude.ai account (legal, sales, finance, social media…) stop loading
+in Claude Code sessions. Measured with `claude plugin details` on 2026-12-16
+they added about 80k tokens of skill descriptions to every session. They still
+work in claude.ai chats. To bring them back, set it to `true`.
+
+## What each plugin costs
+
+`claude plugin details <name>` prints a plugin's always-on token cost (the
+skill and agent descriptions every session carries). On 2026-12-16 `ecc@ecc`
+was by far the largest at about 50k tokens; most others are under 2.5k.
 
 ## Font Awesome (`icons@fontawesome-agent-tools`)
 

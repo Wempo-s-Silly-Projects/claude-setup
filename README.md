@@ -15,7 +15,7 @@ machine-specific paths.
 | `hooks/guard.py` | PreToolUse guard that blocks, whatever Claude remembers: npm/npx, a push to `release` without `WEMPO_RELEASE_OK=1` (only after Wempo OKs that release), a bare `wrangler deploy` where the repo has a deploy script, Workers Paid / usage-model changes, the skip-permissions flag, and innerHTML/outerHTML/insertAdjacentHTML/document.write in code. Test cases: `hooks/guard-cases.json`. |
 | `hooks/hard-rules.sh` | Prints the hard rules on PreCompact (steers the summary) and on SessionStart after a compaction (puts them back in context). |
 | `rules/ecc/` | Coding, testing, git, security and agent rules from [ECC](https://github.com/affaan-m/ECC) (MIT, see `rules/ecc/LICENSE-ECC-MIT`). |
-| `PLUGINS.md` | The 24 plugins this setup enables and the commands to install them. |
+| `PLUGINS.md` | The 24 plugins this setup enables, the commands to install them, the LSP binaries they need, and what each costs in context. Account plugins from claude.ai are switched off in Claude Code (`syncClaudeAiPlugins: false`, ~80k tokens a session). |
 | `.remember/` | Empty scaffold for the `remember` plugin's memory files (fill it yourself; nothing personal is included). |
 | `install.sh` | Backs up your current `~/.claude` files, then copies this setup in. |
 | `cloud/` | Makes the setup work in Claude Code cloud sessions: a setup script for the cloud environment, the settings filter it uses and the plugin installer. See [cloud/README.md](cloud/README.md). |
