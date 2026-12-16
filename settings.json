@@ -71,7 +71,6 @@
     "kotlin-lsp@claude-plugins-official": true,
     "swift-lsp@claude-plugins-official": true,
     "cloudflare@anthropic-plugin-directory": true,
-    "semgrep-guardian@anthropic-plugin-directory": true,
     "data-engineering@claude-plugins-official": true,
     "lua-lsp@claude-plugins-official": true,
     "aikido@claude-plugins-official": true,

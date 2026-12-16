@@ -62,7 +62,6 @@ Run these inside Claude Code:
 /plugin install remember@claude-plugins-official
 /plugin install ruby-lsp@claude-plugins-official
 /plugin install security-guidance@anthropic-plugin-directory
-/plugin install semgrep-guardian@anthropic-plugin-directory
 /plugin install skill-creator@anthropic-plugin-directory
 /plugin install superdesign@anthropic-plugin-directory
 /plugin install superpowers@anthropic-plugin-directory
@@ -72,7 +71,7 @@ Run these inside Claude Code:
 /plugin install windsor.ai-ads-and-marketing-data@anthropic-plugin-directory
 ```
 
-51 plugins in total. Restart Claude Code after installing.
+50 plugins in total. Restart Claude Code after installing.
 
 In a cloud session none of this is typed by hand: `install.sh --cloud`
 installs the same list from `settings.json` (see

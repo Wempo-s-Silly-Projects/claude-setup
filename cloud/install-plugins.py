@@ -26,6 +26,9 @@ import time
 # container to be cached. Stop starting new work well before that.
 DEADLINE_SECONDS = int(os.environ.get("CLAUDE_SETUP_PLUGIN_DEADLINE", "210"))
 COMMAND_TIMEOUT_SECONDS = 60
+# Never installed, even if settings.json lists them: their hooks need a login
+# in a browser, and without one they block every Write, Edit and Bash call.
+NEVER_INSTALL = {"semgrep-guardian@anthropic-plugin-directory"}
 ECC_MARKETPLACE = "ecc"
 # Shipped by this repo already (rules/ecc/), so not copied from upstream.
 ECC_RULES_KEPT = {"common", "web"}
@@ -76,7 +79,10 @@ def add_marketplaces(settings):
 
 
 def install_plugins(settings):
-    wanted = [name for name, on in settings.get("enabledPlugins", {}).items() if on]
+    wanted = [
+        name for name, on in settings.get("enabledPlugins", {}).items()
+        if on and name not in NEVER_INSTALL
+    ]
     failed = []
     for plugin in wanted:
         ok, note = run(["claude", "plugin", "install", plugin])
