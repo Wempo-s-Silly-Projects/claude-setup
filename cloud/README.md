@@ -20,7 +20,9 @@ with package managers allowed) already reaches github.com, which is all the
 script needs.
 
 To check it worked, run `/context` in the new session:
-`/root/.claude/CLAUDE.md` should be listed under **Memory files**.
+`/root/.claude/CLAUDE.md` should be listed under **Memory files**. Claude Code
+reads the installed `~/.claude/settings.json` as ordinary user settings, the
+same as on your own machine.
 
 ## What the script does
 
@@ -50,9 +52,10 @@ same `settings.json`, so there is still only one file to edit.
 | `enabledPlugins`, `extraKnownMarketplaces`, `pluginConfigs` | Cloud sessions load plugins from your claude.ai account, not from user settings, and do not add marketplaces from settings. See below. |
 | `tui`, `theme` | There is no terminal UI. |
 | `env.CLAUDE_AUTOCOMPACT_PCT_OVERRIDE` | The cloud host sets this to fit the session's context window. |
+| `env.CLAUDE_CODE_SUBAGENT_MODEL` | The cloud host manages model routing. Claude Code ignores this key there and logs a warning. |
 
-Everything else carries over: the three style hooks, `outputStyle`,
-`includeCoAuthoredBy`, and `env.CLAUDE_CODE_SUBAGENT_MODEL`.
+Everything else carries over: the three style hooks, `outputStyle` and
+`includeCoAuthoredBy`.
 
 ## Plugins
 

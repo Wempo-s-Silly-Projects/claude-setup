@@ -33,6 +33,9 @@ DROP_ENV = {
     # The host sets the compaction threshold to fit the session's context
     # window; overriding it can run the session out of room.
     "CLAUDE_AUTOCOMPACT_PCT_OVERRIDE": "set by the cloud host",
+    # Model routing belongs to the host too: Claude Code ignores this key
+    # in a cloud session and logs a warning for it.
+    "CLAUDE_CODE_SUBAGENT_MODEL": "model routing is managed by the cloud host",
 }
 
 
