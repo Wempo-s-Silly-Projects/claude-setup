@@ -73,3 +73,7 @@ Run these inside Claude Code:
 ```
 
 51 plugins in total. Restart Claude Code after installing.
+
+In a cloud session none of this is typed by hand: `install.sh --cloud`
+installs the same list from `settings.json` (see
+[cloud/README.md](cloud/README.md#plugins)).

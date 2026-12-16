@@ -6,9 +6,10 @@
 #   bash install.sh           your own machine (the full setup)
 #   bash install.sh --cloud   a Claude Code cloud session (see cloud/README.md)
 #
-# --cloud is non-interactive and leaves out the settings a cloud container
-# manages itself (sandbox, plugins, terminal look). It is also picked
-# automatically when CLAUDE_CODE_REMOTE=true.
+# --cloud is non-interactive, leaves out the settings a cloud container
+# manages itself (sandbox, terminal look) and installs the plugins too. It is
+# also picked automatically when CLAUDE_CODE_REMOTE=true.
+# CLAUDE_SETUP_SKIP_PLUGINS=1 skips the plugin step.
 set -euo pipefail
 
 CLOUD=0
@@ -17,7 +18,7 @@ for arg in "$@"; do
   case "$arg" in
     --cloud) CLOUD=1 ;;
     --local) CLOUD=0 ;;
-    -h|--help) sed -n '3,11p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '3,12p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "install.sh: unknown option: $arg" >&2; exit 2 ;;
   esac
 done
@@ -48,7 +49,12 @@ if [ "$CLOUD" = 1 ]; then
   # filter never leaves a half-written settings.json behind.
   python3 "$SRC/cloud/settings-filter.py" "$SRC/settings.json" > "$DEST/settings.json.tmp"
   mv "$DEST/settings.json.tmp" "$DEST/settings.json"
-  echo "Installed the cloud profile into $DEST. Plugins come from your claude.ai account (see cloud/README.md)."
+  echo "Installed the cloud profile into $DEST."
+  # Plugins last, and never fatal: the setup above is already in place.
+  if [ "${CLAUDE_SETUP_SKIP_PLUGINS:-}" != 1 ]; then
+    CLAUDE_CONFIG_DIR="$DEST" python3 "$SRC/cloud/install-plugins.py" "$SRC/settings.json" \
+      || echo "claude-setup: plugin step failed, carrying on without it"
+  fi
 else
   cp "$SRC/settings.json" "$DEST/settings.json"
   mkdir -p "$DEST/.remember"

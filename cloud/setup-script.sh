@@ -5,7 +5,7 @@
 # environment's "Setup script" box (see cloud/README.md).
 #
 # It never fails the session: if the clone or the install goes wrong, the
-# session just starts without the setup.
+# session just starts without the setup (or without a plugin that failed).
 src=claude-setup
 if [ ! -f "$src/install.sh" ]; then
   src="$(mktemp -d)/claude-setup"

@@ -17,12 +17,11 @@ DROP = {
     # The container is already the sandbox; nesting another one inside it
     # can stop Bash from starting.
     "sandbox": "the cloud container is the sandbox",
-    # Cloud sessions load plugins from the claude.ai account
-    # (claude.ai/customize/plugins), not from user settings, and do not add
-    # marketplaces listed here.
-    "enabledPlugins": "plugins come from the claude.ai account",
-    "extraKnownMarketplaces": "marketplaces are not added in cloud sessions",
-    "pluginConfigs": "goes with the plugins above",
+    # cloud/install-plugins.py installs the plugins after this file is
+    # written, and each successful install adds its own entry here. Leaving
+    # the list out first means a plugin that failed to install is not left
+    # switched on with nothing behind it.
+    "enabledPlugins": "added back one by one as each plugin installs",
     # Terminal look: there is no terminal UI in a cloud session.
     "tui": "no terminal UI",
     "theme": "no terminal UI",

@@ -36,6 +36,8 @@ GitHub, then runs `bash install.sh --cloud`. That writes into `~/.claude`:
 | `output-styles/glm-flash.md` | Installed as is; `outputStyle` selects it. |
 | `rules/ecc/` | Installed as is. |
 | `settings.json` | Installed without the keys listed below. |
+| Plugins | All 51 from `settings.json` are installed, with their marketplaces. See [Plugins](#plugins). |
+| ECC | The plugin, its npm packages and every language rule set. See [ECC](#ecc). |
 | `.remember/` | Skipped. The `remember` plugin keeps its notes in the project folder, and a cloud container is thrown away anyway. |
 
 The script always exits 0. If GitHub is unreachable or the install fails, the
@@ -49,21 +51,54 @@ same `settings.json`, so there is still only one file to edit.
 | Key | Why it is dropped in the cloud |
 |---|---|
 | `sandbox` | The container is already the sandbox. A second one nested inside it can stop Bash from starting. |
-| `enabledPlugins`, `extraKnownMarketplaces`, `pluginConfigs` | Cloud sessions load plugins from your claude.ai account, not from user settings, and do not add marketplaces from settings. See below. |
+| `enabledPlugins` | Left out at first, then added back one entry at a time as each plugin installs, so a plugin that failed to install is not left switched on. |
 | `tui`, `theme` | There is no terminal UI. |
 | `env.CLAUDE_AUTOCOMPACT_PCT_OVERRIDE` | The cloud host sets this to fit the session's context window. |
 | `env.CLAUDE_CODE_SUBAGENT_MODEL` | The cloud host manages model routing. Claude Code ignores this key there and logs a warning. |
 
-Everything else carries over: the three style hooks, `outputStyle` and
-`includeCoAuthoredBy`.
+Everything else carries over: the three style hooks, `outputStyle`,
+`includeCoAuthoredBy`, the marketplaces and the ECC plugin options.
 
 ## Plugins
 
-Plugins installed with `/plugin install` on your own machine do not reach a
-cloud session, so [PLUGINS.md](../PLUGINS.md) does not apply there. Add the plugins you want to
-your claude.ai account at
-[claude.ai/customize/plugins](https://claude.ai/customize/plugins) and start a
-new session. Every cloud session on the account then loads them.
+[`install-plugins.py`](install-plugins.py) runs at the end of
+`install.sh --cloud`. It reads the marketplaces and the plugin list from
+`settings.json` (the same 51 as [PLUGINS.md](../PLUGINS.md)), then runs
+`claude plugin marketplace add` and `claude plugin install` for each, with no
+prompts. Checked on 2026-12-16 in a cloud container: 51 of 51 installed in
+about 3 minutes, and a new Claude process in that container loaded them.
+
+- A plugin that fails to install is reported in the setup log and skipped.
+  The rest still install and the session still starts.
+- The whole step stops starting new installs after 210 seconds, because a
+  setup script that runs past about five minutes is not cached. Set
+  `CLAUDE_SETUP_PLUGIN_DEADLINE` (seconds) in the setup script to change it.
+- `CLAUDE_SETUP_SKIP_PLUGINS=1` in the setup script skips plugins entirely.
+- Plugins from your claude.ai account
+  ([claude.ai/customize/plugins](https://claude.ai/customize/plugins)) still
+  load as well. That page is also the only way to get plugins into a session
+  whose environment has no setup script.
+- Every plugin adds its skill and agent descriptions to each session, which
+  costs some tokens per session. To slim it down, set a plugin to `false` in
+  `settings.json`.
+
+## ECC
+
+`claude plugin install ecc@ecc` brings ECC's agents, skills, commands and
+hooks. The cloud install then adds the two parts a plugin install leaves out:
+
+- **Rules.** `common` and `web` ship in this repo. The other language sets
+  are copied from the ECC checkout into `~/.claude/rules/ecc/`. They are
+  scoped with `paths:`, so each one only loads when a matching file is being
+  worked on.
+- **npm packages.** ECC's scripts need five small packages that the plugin
+  install skips. They are installed with `npm install --omit=dev
+  --ignore-scripts` in the plugin's folder, the same way ECC's own installer
+  does it.
+
+Not installed, because they do nothing for Claude Code in the cloud: ECC's
+configs for other tools (Codex, OpenCode, Cursor and the rest), its desktop
+dashboard and its Docker files.
 
 ## Good to know
 
@@ -77,6 +112,9 @@ new session. Every cloud session on the account then loads them.
   `.claude/settings.json` are ignored, so the setup script is the only way to
   get this setup's hooks and output style into threads. Each repository's
   `CLAUDE.md` and `.claude/rules/` are still read.
+- **ECC's hooks run too.** `pluginConfigs` turns them on with the `standard`
+  profile, as on the desktop. To keep ECC's skills and agents but not its
+  hooks, set `hooks_enabled` to `false` in `settings.json`.
 - **The Stop hook also runs in the cloud.** It sends Claude back to add `###`
   headings when a final message is 26 to 89 words long. In a project thread
   that can cost one extra turn.

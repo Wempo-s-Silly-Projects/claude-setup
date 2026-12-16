@@ -16,7 +16,8 @@ machine-specific paths.
 | `PLUGINS.md` | The 51 plugins this setup enables and the commands to install them. |
 | `.remember/` | Empty scaffold for the `remember` plugin's memory files (fill it yourself; nothing personal is included). |
 | `install.sh` | Backs up your current `~/.claude` files, then copies this setup in. |
-| `cloud/` | Makes the setup work in Claude Code cloud sessions: a setup script for the cloud environment and the settings filter it uses. See [cloud/README.md](cloud/README.md). |
+| `cloud/` | Makes the setup work in Claude Code cloud sessions: a setup script for the cloud environment, the settings filter it uses and the plugin installer. See [cloud/README.md](cloud/README.md). |
+| `chat/` | A cut-down version for normal claude.ai chats, which have no hooks, plugins or output styles. See [chat/README.md](chat/README.md). |
 
 ## Install
 
@@ -45,8 +46,9 @@ Cloud sessions (claude.ai/code, the mobile app, `claude --cloud`, Claude
 project threads) start in a fresh container and never see your `~/.claude`.
 To get this setup there, paste [`cloud/setup-script.sh`](cloud/setup-script.sh)
 into your cloud environment's **Setup script** box and start a new session.
-It runs `bash install.sh --cloud`, which installs everything except the parts
-a cloud container manages itself (sandbox, plugins, terminal look).
+It runs `bash install.sh --cloud`, which installs everything, the 51 plugins
+and all of ECC included, except the parts a cloud container manages itself
+(sandbox, terminal look).
 [cloud/README.md](cloud/README.md) has the steps and the details.
 
 ## Not included, on purpose
