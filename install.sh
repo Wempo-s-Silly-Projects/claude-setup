@@ -32,7 +32,7 @@ BACKUP="$DEST/backup-$(date +%Y%m%d-%H%M%S)"
 
 mkdir -p "$DEST"
 backed_up=0
-for item in CLAUDE.md settings.json output-styles rules .remember; do
+for item in CLAUDE.md settings.json output-styles rules hooks .remember; do
   if [ -e "$DEST/$item" ]; then
     mkdir -p "$BACKUP"
     cp -R "$DEST/$item" "$BACKUP/"
@@ -42,9 +42,12 @@ done
 [ "$backed_up" = 1 ] && echo "Backed up existing files to $BACKUP"
 
 cp "$SRC/CLAUDE.md" "$DEST/CLAUDE.md"
-mkdir -p "$DEST/output-styles" "$DEST/rules"
+mkdir -p "$DEST/output-styles" "$DEST/rules" "$DEST/hooks"
 cp -R "$SRC/output-styles/." "$DEST/output-styles/"
 cp -R "$SRC/rules/." "$DEST/rules/"
+# Hook scripts settings.json runs: the hard-rule guard and the compaction rules.
+cp "$SRC/hooks/guard.py" "$SRC/hooks/hard-rules.sh" "$DEST/hooks/"
+chmod +x "$DEST/hooks/guard.py" "$DEST/hooks/hard-rules.sh"
 
 if [ "$CLOUD" = 1 ]; then
   # Settings come from the same settings.json, minus the keys in
