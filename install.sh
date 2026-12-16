@@ -2,25 +2,56 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copies this Claude Code setup into ~/.claude after backing up the files it
 # replaces. Never touches projects/, history, sessions or installed plugins.
+#
+#   bash install.sh           your own machine (the full setup)
+#   bash install.sh --cloud   a Claude Code cloud session (see cloud/README.md)
+#
+# --cloud is non-interactive and leaves out the settings a cloud container
+# manages itself (sandbox, plugins, terminal look). It is also picked
+# automatically when CLAUDE_CODE_REMOTE=true.
 set -euo pipefail
+
+CLOUD=0
+[ "${CLAUDE_CODE_REMOTE:-}" = "true" ] && CLOUD=1
+for arg in "$@"; do
+  case "$arg" in
+    --cloud) CLOUD=1 ;;
+    --local) CLOUD=0 ;;
+    -h|--help) sed -n '3,11p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    *) echo "install.sh: unknown option: $arg" >&2; exit 2 ;;
+  esac
+done
 
 SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DEST="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"
 BACKUP="$DEST/backup-$(date +%Y%m%d-%H%M%S)"
 
-mkdir -p "$DEST" "$BACKUP"
+mkdir -p "$DEST"
+backed_up=0
 for item in CLAUDE.md settings.json output-styles rules .remember; do
   if [ -e "$DEST/$item" ]; then
+    mkdir -p "$BACKUP"
     cp -R "$DEST/$item" "$BACKUP/"
+    backed_up=1
   fi
 done
-echo "Backed up existing files to $BACKUP"
+[ "$backed_up" = 1 ] && echo "Backed up existing files to $BACKUP"
 
 cp "$SRC/CLAUDE.md" "$DEST/CLAUDE.md"
-cp "$SRC/settings.json" "$DEST/settings.json"
-mkdir -p "$DEST/output-styles" "$DEST/rules" "$DEST/.remember"
+mkdir -p "$DEST/output-styles" "$DEST/rules"
 cp -R "$SRC/output-styles/." "$DEST/output-styles/"
 cp -R "$SRC/rules/." "$DEST/rules/"
-cp -Rn "$SRC/.remember/." "$DEST/.remember/" 2>/dev/null || true
 
-echo "Installed. Now add the plugins listed in PLUGINS.md and restart Claude Code."
+if [ "$CLOUD" = 1 ]; then
+  # Settings come from the same settings.json, minus the keys in
+  # cloud/settings-filter.py. Written to a temp file first so a failed
+  # filter never leaves a half-written settings.json behind.
+  python3 "$SRC/cloud/settings-filter.py" "$SRC/settings.json" > "$DEST/settings.json.tmp"
+  mv "$DEST/settings.json.tmp" "$DEST/settings.json"
+  echo "Installed the cloud profile into $DEST. Plugins come from your claude.ai account (see cloud/README.md)."
+else
+  cp "$SRC/settings.json" "$DEST/settings.json"
+  mkdir -p "$DEST/.remember"
+  cp -Rn "$SRC/.remember/." "$DEST/.remember/" 2>/dev/null || true
+  echo "Installed. Now add the plugins listed in PLUGINS.md and restart Claude Code."
+fi

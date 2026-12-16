@@ -16,6 +16,7 @@ machine-specific paths.
 | `PLUGINS.md` | The 51 plugins this setup enables and the commands to install them. |
 | `.remember/` | Empty scaffold for the `remember` plugin's memory files (fill it yourself; nothing personal is included). |
 | `install.sh` | Backs up your current `~/.claude` files, then copies this setup in. |
+| `cloud/` | Makes the setup work in Claude Code cloud sessions: a setup script for the cloud environment and the settings filter it uses. See [cloud/README.md](cloud/README.md). |
 
 ## Install
 
@@ -37,6 +38,16 @@ machine-specific paths.
 
 Prefer to merge by hand? Copy only the pieces you want (for example just
 `output-styles/glm-flash.md`) into `~/.claude/`.
+
+## Cloud sessions
+
+Cloud sessions (claude.ai/code, the mobile app, `claude --cloud`, Claude
+project threads) start in a fresh container and never see your `~/.claude`.
+To get this setup there, paste [`cloud/setup-script.sh`](cloud/setup-script.sh)
+into your cloud environment's **Setup script** box and start a new session.
+It runs `bash install.sh --cloud`, which installs everything except the parts
+a cloud container manages itself (sandbox, plugins, terminal look).
+[cloud/README.md](cloud/README.md) has the steps and the details.
 
 ## Not included, on purpose
 
