@@ -71,6 +71,18 @@
     ]
   },
   "syncClaudeAiPlugins": false,
+  "autoMode": {
+    "environment": [
+      "$defaults",
+      "Organization: Wempo's Silly Projects, one maintainer (Wempo). Primary use: software development of Wempo's Forum and its spin-offs, all public AGPLv3 code",
+      "Source control: github.com/Wempo-s-Silly-Projects and its repos wempos-forum, Wempo-chat, claude-setup, discourse and xload; pushing to their main or claude/* branches is routine",
+      "Trusted internal domains: beta.wempos-forum.com (the beta site deployed from main), wempos-forum.com and accounts.wempos-forum.com (production, read-only checks only)",
+      "Key internal services: the Cloudflare API (api.cloudflare.com) for Wempo's own account, for Workers, D1 and R2 reads",
+      "Internal package registry: none; packages come from the public npm registry through pnpm only",
+      "Sensitive remote targets: the release branch of wempos-forum, the production Worker and the production D1 database; changes there need Wempo's OK in his own words",
+      "Sensitive data locations: .dev.vars and .env files, TENOR_API_KEY and PASSWORD_PEPPER; never print, commit or send them anywhere"
+    ]
+  },
   "enabledPlugins": {
     "ecc@ecc": true,
     "frontend-design@anthropic-plugin-directory": true,
