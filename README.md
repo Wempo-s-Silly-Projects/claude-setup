@@ -35,7 +35,8 @@ machine-specific paths.
    ```
 
 3. Inside Claude Code, run the commands in [PLUGINS.md](PLUGINS.md) to add the
-   marketplaces and install the plugins, then restart Claude Code.
+   marketplaces and install the plugins, then restart Claude Code. Or let the
+   installer do it: `bash ~/claude-setup/install.sh --plugins`.
 
 Prefer to merge by hand? Copy only the pieces you want (for example just
 `output-styles/glm-flash.md`) into `~/.claude/`.

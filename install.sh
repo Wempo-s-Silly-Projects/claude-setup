@@ -5,6 +5,7 @@
 #
 #   bash install.sh           your own machine (the full setup)
 #   bash install.sh --cloud   a Claude Code cloud session (see cloud/README.md)
+#   bash install.sh --plugins  your own machine, and install the plugins too
 #
 # --cloud is non-interactive, leaves out the settings a cloud container
 # manages itself (sandbox, terminal look) and installs the plugins too. It is
@@ -13,12 +14,14 @@
 set -euo pipefail
 
 CLOUD=0
+PLUGINS=0
 [ "${CLAUDE_CODE_REMOTE:-}" = "true" ] && CLOUD=1
 for arg in "$@"; do
   case "$arg" in
     --cloud) CLOUD=1 ;;
     --local) CLOUD=0 ;;
-    -h|--help) sed -n '3,12p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    --plugins) PLUGINS=1 ;;
+    -h|--help) sed -n '3,13p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "install.sh: unknown option: $arg" >&2; exit 2 ;;
   esac
 done
@@ -50,14 +53,24 @@ if [ "$CLOUD" = 1 ]; then
   python3 "$SRC/cloud/settings-filter.py" "$SRC/settings.json" > "$DEST/settings.json.tmp"
   mv "$DEST/settings.json.tmp" "$DEST/settings.json"
   echo "Installed the cloud profile into $DEST."
-  # Plugins last, and never fatal: the setup above is already in place.
-  if [ "${CLAUDE_SETUP_SKIP_PLUGINS:-}" != 1 ]; then
-    CLAUDE_CONFIG_DIR="$DEST" python3 "$SRC/cloud/install-plugins.py" "$SRC/settings.json" \
-      || echo "claude-setup: plugin step failed, carrying on without it"
-  fi
+  PLUGINS=1
 else
   cp "$SRC/settings.json" "$DEST/settings.json"
   mkdir -p "$DEST/.remember"
   cp -Rn "$SRC/.remember/." "$DEST/.remember/" 2>/dev/null || true
-  echo "Installed. Now add the plugins listed in PLUGINS.md and restart Claude Code."
+  if [ "$PLUGINS" = 1 ]; then
+    echo "Installed. Adding the plugins now; restart Claude Code when it finishes."
+  else
+    echo "Installed. Now add the plugins listed in PLUGINS.md and restart Claude Code."
+  fi
+fi
+
+# Marks the setup as installed, so the wempos-forum SessionStart hook (and
+# anything else that checks) does not install it a second time.
+date -u +%Y-%m-%dT%H:%M:%SZ > "$DEST/.claude-setup-installed"
+
+# Plugins last, and never fatal: the setup above is already in place.
+if [ "$PLUGINS" = 1 ] && [ "${CLAUDE_SETUP_SKIP_PLUGINS:-}" != 1 ]; then
+  CLAUDE_CONFIG_DIR="$DEST" python3 "$SRC/cloud/install-plugins.py" "$SRC/settings.json" \
+    || echo "claude-setup: plugin step failed, carrying on without it"
 fi
