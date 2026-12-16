@@ -10,6 +10,7 @@ Run these inside Claude Code:
 /plugin marketplace add GoogleChrome/modern-web-guidance
 /plugin marketplace add cloudflare/skills
 /plugin marketplace add https://github.com/affaan-m/ECC.git
+/plugin marketplace add FortAwesome/fontawesome-agent-tools
 ```
 
 `claude-plugins-official` and `anthropic-plugin-directory` are built in.
@@ -29,6 +30,7 @@ Run these inside Claude Code:
 /plugin install firecrawl@anthropic-plugin-directory
 /plugin install frontend-design@anthropic-plugin-directory
 /plugin install hookify@anthropic-plugin-directory
+/plugin install icons@fontawesome-agent-tools
 /plugin install mcp-server-dev@anthropic-plugin-directory
 /plugin install modern-web-guidance@googlechrome
 /plugin install plugin-dev@anthropic-plugin-directory
@@ -42,8 +44,12 @@ Run these inside Claude Code:
 /plugin install typescript-lsp@claude-plugins-official
 ```
 
-23 plugins in total. Restart Claude Code after installing.
+24 plugins in total. Restart Claude Code after installing.
 
 In a cloud session none of this is typed by hand: `install.sh --cloud`
 installs the same list from `settings.json` (see
 [cloud/README.md](cloud/README.md#plugins)).
+
+## Font Awesome (`icons@fontawesome-agent-tools`)
+
+Adds the `/font-awesome` skill: set up Font Awesome, suggest or add icons, and answer Font Awesome questions from the official docs ([docs](https://docs.fontawesome.com/web/use-with/ai-agent-tools)). Free icons need no account. The optional [`fa` CLI](https://docs.fontawesome.com/web/use-with/fa-cli) adds icon search and Kit lookups; Kits and Pro need `fa login` or an `FA_API_TOKEN` environment variable, which never goes in this repo.

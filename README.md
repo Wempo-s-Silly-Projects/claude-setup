@@ -13,7 +13,7 @@ machine-specific paths.
 | `output-styles/glm-flash.md` | The **GLM-Flash** output style: a hypothesis before every tool batch, parallel exploration, and a structured `###` wrap-up. |
 | `settings.json` | Settings: the output style, sandbox on, the plugin list and marketplaces, and three style hooks (a pre-tool reminder, a stop-length check, a per-prompt reminder). |
 | `rules/ecc/` | Coding, testing, git, security and agent rules from [ECC](https://github.com/affaan-m/ECC) (MIT, see `rules/ecc/LICENSE-ECC-MIT`). |
-| `PLUGINS.md` | The 23 plugins this setup enables and the commands to install them. |
+| `PLUGINS.md` | The 24 plugins this setup enables and the commands to install them. |
 | `.remember/` | Empty scaffold for the `remember` plugin's memory files (fill it yourself; nothing personal is included). |
 | `install.sh` | Backs up your current `~/.claude` files, then copies this setup in. |
 | `cloud/` | Makes the setup work in Claude Code cloud sessions: a setup script for the cloud environment, the settings filter it uses and the plugin installer. See [cloud/README.md](cloud/README.md). |
@@ -47,7 +47,7 @@ Cloud sessions (claude.ai/code, the mobile app, `claude --cloud`, Claude
 project threads) start in a fresh container and never see your `~/.claude`.
 To get this setup there, paste [`cloud/setup-script.sh`](cloud/setup-script.sh)
 into your cloud environment's **Setup script** box and start a new session.
-It runs `bash install.sh --cloud`, which installs everything, the 23 plugins
+It runs `bash install.sh --cloud`, which installs everything, the 24 plugins
 and all of ECC included, except the parts a cloud container manages itself
 (sandbox, terminal look).
 [cloud/README.md](cloud/README.md) has the steps and the details.
