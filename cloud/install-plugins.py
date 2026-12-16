@@ -29,6 +29,37 @@ COMMAND_TIMEOUT_SECONDS = 60
 # Never installed, even if settings.json lists them: their hooks need a login
 # in a browser, and without one they block every Write, Edit and Bash call.
 NEVER_INSTALL = {"semgrep-guardian@anthropic-plugin-directory"}
+# Dropped from the setup on 2026-12-16 (not used for forum work). Uninstalled
+# where an older run of this installer put them, so they stop loading.
+RETIRED = {
+    "agent-sdk-dev@anthropic-plugin-directory",
+    "amplitude@anthropic-plugin-directory",
+    "browser-use@anthropic-plugin-directory",
+    "canva@anthropic-plugin-directory",
+    "clangd-lsp@claude-plugins-official",
+    "code-modernization@anthropic-plugin-directory",
+    "code-simplifier@anthropic-plugin-directory",
+    "context7@anthropic-plugin-directory",
+    "csharp-lsp@claude-plugins-official",
+    "data-engineering@claude-plugins-official",
+    "exa-deep-research@anthropic-plugin-directory",
+    "figma@claude-plugins-official",
+    "github@anthropic-plugin-directory",
+    "jdtls-lsp@claude-plugins-official",
+    "knowledge-catalog@anthropic-plugin-directory",
+    "kotlin-lsp@claude-plugins-official",
+    "lua-lsp@claude-plugins-official",
+    "mcp-tunnels@anthropic-plugin-directory",
+    "microsoft-docs@anthropic-plugin-directory",
+    "new-relic@anthropic-plugin-directory",
+    "php-lsp@claude-plugins-official",
+    "playground@anthropic-plugin-directory",
+    "project-artifact@anthropic-plugin-directory",
+    "superdesign@anthropic-plugin-directory",
+    "swift-lsp@claude-plugins-official",
+    "ui-theme-designer@anthropic-plugin-directory",
+    "windsor.ai-ads-and-marketing-data@anthropic-plugin-directory",
+}
 ECC_MARKETPLACE = "ecc"
 # Shipped by this repo already (rules/ecc/), so not copied from upstream.
 ECC_RULES_KEPT = {"common", "web"}
@@ -92,6 +123,21 @@ def install_plugins(settings):
     return wanted, failed
 
 
+def remove_retired(settings):
+    """Uninstall retired plugins that are still installed. Errors are ignored."""
+    listed = set(settings.get("enabledPlugins", {}))
+    installed = os.path.join(config_dir(), "plugins", "installed_plugins.json")
+    try:
+        with open(installed, encoding="utf-8") as f:
+            present = set(json.load(f).get("plugins", {}))
+    except (OSError, ValueError):
+        return
+    for plugin in sorted((RETIRED | NEVER_INSTALL) & present - listed):
+        ok, note = run(["claude", "plugin", "uninstall", plugin])
+        print(f"claude-setup: retired plugin {plugin} "
+              f"{'removed' if ok else 'not removed: ' + note}")
+
+
 def config_dir():
     return os.environ.get("CLAUDE_CONFIG_DIR") or os.path.expanduser("~/.claude")
 
@@ -141,6 +187,7 @@ def main(argv):
         return
     with open(argv[1], encoding="utf-8") as f:
         settings = json.load(f)
+    remove_retired(settings)
     add_marketplaces(settings)
     wanted, failed = install_plugins(settings)
     if f"ecc@{ECC_MARKETPLACE}" in wanted and f"ecc@{ECC_MARKETPLACE}" not in failed:

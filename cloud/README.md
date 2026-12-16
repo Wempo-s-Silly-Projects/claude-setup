@@ -36,7 +36,7 @@ GitHub, then runs `bash install.sh --cloud`. That writes into `~/.claude`:
 | `output-styles/glm-flash.md` | Installed as is; `outputStyle` selects it. |
 | `rules/ecc/` | Installed as is. |
 | `settings.json` | Installed without the keys listed below. |
-| Plugins | All 50 from `settings.json` are installed, with their marketplaces. See [Plugins](#plugins). |
+| Plugins | All 23 from `settings.json` are installed, with their marketplaces. See [Plugins](#plugins). |
 | ECC | The plugin, its npm packages and every language rule set. See [ECC](#ecc). |
 | `.remember/` | Skipped. The `remember` plugin keeps its notes in the project folder, and a cloud container is thrown away anyway. |
 
@@ -63,12 +63,13 @@ Everything else carries over: the three style hooks, `outputStyle`,
 
 [`install-plugins.py`](install-plugins.py) runs at the end of
 `install.sh --cloud`. It reads the marketplaces and the plugin list from
-`settings.json` (the same 50 as [PLUGINS.md](../PLUGINS.md)), then runs
+`settings.json` (the same 23 as [PLUGINS.md](../PLUGINS.md)), then runs
 `claude plugin marketplace add` and `claude plugin install` for each, with no
 prompts. Checked on 2026-12-16 in a cloud container: all of them installed in
 about 3 minutes, and a new Claude process in that container loaded them.
 
 - A plugin that fails to install is reported in the setup log and skipped.
+- Plugins dropped from the setup (`RETIRED` in the script) are uninstalled if an older run installed them.
   The rest still install and the session still starts.
 - The whole step stops starting new installs after 210 seconds, because a
   setup script that runs past about five minutes is not cached. Set
