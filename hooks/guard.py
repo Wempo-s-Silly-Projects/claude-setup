@@ -8,7 +8,8 @@ It denies a call by printing a PreToolUse JSON decision and exits 0 in every
 other case, so a bug here never stops a session from working.
 
 Rules:
-  - pnpm/pnpx only: no npm or npx commands.
+  - pnpm/pnpx only: no npm or npx commands. In pnpm 12 the runner is `pnx`
+    (`pnpx` and `pnpm dlx` are aliases); all of them are fine.
   - release is production: no push to the release branch unless Wempo OK'd
     that exact release in his own words (then prefix WEMPO_RELEASE_OK=1).
   - deploy through the repo's script: no bare `wrangler deploy` in a repo
@@ -63,7 +64,10 @@ def has_deploy_script(cwd):
 
 def check_bash(cmd, cwd):
     if NPM.search(cmd):
-        deny("pnpm/pnpx only: rewrite this with pnpm (or pnpx) instead of npm/npx.")
+        deny(
+            "pnpm/pnpx only: rewrite this with pnpm instead of npm, and pnx "
+            "(same as pnpx / pnpm dlx) or `pnpm exec` instead of npx."
+        )
     if SKIP_FLAG in cmd:
         deny("The skip-permissions flag is never used here.")
     if "WEMPO_RELEASE_OK=1" not in cmd:
