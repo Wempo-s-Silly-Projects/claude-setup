@@ -35,6 +35,7 @@ GitHub, then runs `bash install.sh --cloud`. That writes into `~/.claude`:
 | `CLAUDE.md` | Installed as is. |
 | `output-styles/glm-flash.md` | Installed as is; `outputStyle` selects it. |
 | `rules/ecc/` | Installed as is. |
+| `skills/` | Each skill copied to `~/.claude/skills/<name>/`, replacing its old copy. |
 | `settings.json` | Installed without the keys listed below. |
 | Plugins | All 24 from `settings.json` are installed, with their marketplaces. See [Plugins](#plugins). |
 | ECC | The plugin, its npm packages and the TypeScript, Python and Ruby rule sets. See [ECC](#ecc). |
