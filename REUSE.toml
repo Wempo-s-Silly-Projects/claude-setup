@@ -1,0 +1,25 @@
+# SPDX-FileCopyrightText: 2026 ItsWempo
+# SPDX-License-Identifier: AGPL-3.0-or-later
+version = 1
+
+# Ours (see README.md "Licence"): everything not listed below.
+[[annotations]]
+path = "**"
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 ItsWempo"
+SPDX-License-Identifier = "AGPL-3.0-or-later"
+
+# ECC rules, copied from https://github.com/affaan-m/ECC (rules/ecc/LICENSE-ECC-MIT).
+[[annotations]]
+path = "rules/ecc/**"
+precedence = "override"
+SPDX-FileCopyrightText = "2026 Affaan Mustafa"
+SPDX-License-Identifier = "MIT"
+
+# Cloudflare's security audit skill, copied from
+# https://github.com/cloudflare/security-audit-skill (skills/security-audit/LICENSE-CLOUDFLARE-MIT).
+[[annotations]]
+path = "skills/security-audit/**"
+precedence = "override"
+SPDX-FileCopyrightText = "2025-2026 Cloudflare, Inc."
+SPDX-License-Identifier = "MIT"
