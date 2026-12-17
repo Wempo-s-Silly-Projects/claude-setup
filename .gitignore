@@ -1,0 +1,3 @@
+# Python bytecode caches from running the cloud/ and hooks/ scripts.
+__pycache__/
+*.pyc

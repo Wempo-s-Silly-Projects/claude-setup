@@ -1,0 +1,6 @@
+# Line endings (https://docs.github.com/en/get-started/git-basics/configuring-git-to-handle-line-endings).
+# Store and check out every text file with LF on every OS. The shell and
+# Python hooks run under bash/python on Linux and macOS, and a CRLF checkout
+# on Windows or WSL would break their shebang lines.
+* text=auto eol=lf
+*.png binary
