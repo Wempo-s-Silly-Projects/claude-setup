@@ -1,28 +1,267 @@
 [
-  ["deny",  {"tool_name": "Bash", "tool_input": {"command": "npm install"}}],
-  ["allow", {"tool_name": "Bash", "tool_input": {"command": "pnpm install && pnpm test"}}],
-  ["deny",  {"tool_name": "Bash", "tool_input": {"command": "cd x && npx wrangler dev"}}],
-  ["deny",  {"tool_name": "Bash", "tool_input": {"command": "FOO=1 npm run build"}}],
-  ["allow", {"tool_name": "Bash", "tool_input": {"command": "grep -rn npm docs"}}],
-  ["deny",  {"tool_name": "Bash", "tool_input": {"command": "git push origin abc123:refs/heads/release"}}],
-  ["deny",  {"tool_name": "Bash", "tool_input": {"command": "git push origin release"}}],
-  ["allow", {"tool_name": "Bash", "tool_input": {"command": "WEMPO_RELEASE_OK=1 git push origin abc123:refs/heads/release"}}],
-  ["allow", {"tool_name": "Bash", "tool_input": {"command": "git push -u origin claude/release-notes"}}],
-  ["allow", {"tool_name": "Bash", "tool_input": {"command": "git push origin HEAD:main"}}],
-  ["allow", {"tool_name": "Bash", "tool_input": {"command": "git fetch origin release && git log origin/release"}}],
-  ["deny",  {"tool_name": "Bash", "tool_input": {"command": "pnpx wrangler deploy"}, "cwd": "HERE"}],
-  ["allow", {"tool_name": "Bash", "tool_input": {"command": "pnpm run deploy"}, "cwd": "HERE"}],
-  ["deny",  {"tool_name": "Bash", "tool_input": {"command": "pnx wrangler deploy"}, "cwd": "HERE"}],
-  ["deny",  {"tool_name": "Bash", "tool_input": {"command": "pnpm dlx wrangler deploy --env beta"}, "cwd": "HERE"}],
-  ["allow", {"tool_name": "Bash", "tool_input": {"command": "pnx eslint . && pnpm exec wrangler dev"}}],
-  ["deny",  {"tool_name": "Bash", "tool_input": {"command": "curl -X PUT https://api.cloudflare.com/client/v4/accounts/x/workers/scripts/y/usage-model"}}],
-  ["deny",  {"tool_name": "Edit", "tool_input": {"file_path": "/r/public/js/a.js", "new_string": "el.innerHTML = x"}}],
-  ["deny",  {"tool_name": "Edit", "tool_input": {"file_path": "/r/public/js/a.js", "new_string": "el.insertAdjacentHTML('beforeend', x)"}}],
-  ["allow", {"tool_name": "Edit", "tool_input": {"file_path": "/r/public/js/a.js", "new_string": "// never innerHTML here\nif (el.innerHTML === '') {}"}}],
-  ["allow", {"tool_name": "Write", "tool_input": {"file_path": "/r/tests/a.test.mjs", "content": "el.innerHTML = x"}}],
-  ["allow", {"tool_name": "Edit", "tool_input": {"file_path": "/r/public/js/vendor/lib.js", "new_string": "el.innerHTML = x"}}],
-  ["deny",  {"tool_name": "MultiEdit", "tool_input": {"file_path": "/r/src/a.ts", "edits": [{"new_string": "ok"}, {"new_string": "n.outerHTML = s"}]}}],
-  ["deny",  {"tool_name": "Edit", "tool_input": {"file_path": "/r/wrangler.toml", "new_string": "usage_model = \"standard\""}}],
-  ["allow", {"tool_name": "Read", "tool_input": {"file_path": "/r/a.js"}}],
-  ["allow", "not an object"]
+  [
+    "deny",
+    {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "npm install"
+      }
+    }
+  ],
+  [
+    "allow",
+    {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "pnpm install && pnpm test"
+      }
+    }
+  ],
+  [
+    "deny",
+    {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "cd x && npx wrangler dev"
+      }
+    }
+  ],
+  [
+    "deny",
+    {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "FOO=1 npm run build"
+      }
+    }
+  ],
+  [
+    "allow",
+    {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "grep -rn npm docs"
+      }
+    }
+  ],
+  [
+    "deny",
+    {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git push origin abc123:refs/heads/release"
+      }
+    }
+  ],
+  [
+    "deny",
+    {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git push origin release"
+      }
+    }
+  ],
+  [
+    "allow",
+    {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "WEMPO_RELEASE_OK=1 git push origin abc123:refs/heads/release"
+      }
+    }
+  ],
+  [
+    "allow",
+    {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git push -u origin claude/release-notes"
+      }
+    }
+  ],
+  [
+    "allow",
+    {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git push origin HEAD:main"
+      }
+    }
+  ],
+  [
+    "allow",
+    {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git fetch origin release && git log origin/release"
+      }
+    }
+  ],
+  [
+    "deny",
+    {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "pnpx wrangler deploy"
+      },
+      "cwd": "HERE"
+    }
+  ],
+  [
+    "allow",
+    {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "pnpm run deploy"
+      },
+      "cwd": "HERE"
+    }
+  ],
+  [
+    "deny",
+    {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "pnx wrangler deploy"
+      },
+      "cwd": "HERE"
+    }
+  ],
+  [
+    "deny",
+    {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "pnpm dlx wrangler deploy --env beta"
+      },
+      "cwd": "HERE"
+    }
+  ],
+  [
+    "allow",
+    {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "pnx eslint . && pnpm exec wrangler dev"
+      }
+    }
+  ],
+  [
+    "deny",
+    {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "curl -X PUT https://api.cloudflare.com/client/v4/accounts/x/workers/scripts/y/usage-model"
+      }
+    }
+  ],
+  [
+    "deny",
+    {
+      "tool_name": "Edit",
+      "tool_input": {
+        "file_path": "/r/public/js/a.js",
+        "new_string": "el.innerHTML = x"
+      }
+    }
+  ],
+  [
+    "deny",
+    {
+      "tool_name": "Edit",
+      "tool_input": {
+        "file_path": "/r/public/js/a.js",
+        "new_string": "el.insertAdjacentHTML('beforeend', x)"
+      }
+    }
+  ],
+  [
+    "allow",
+    {
+      "tool_name": "Edit",
+      "tool_input": {
+        "file_path": "/r/public/js/a.js",
+        "new_string": "// never innerHTML here\nif (el.innerHTML === '') {}"
+      }
+    }
+  ],
+  [
+    "allow",
+    {
+      "tool_name": "Write",
+      "tool_input": {
+        "file_path": "/r/tests/a.test.mjs",
+        "content": "el.innerHTML = x"
+      }
+    }
+  ],
+  [
+    "allow",
+    {
+      "tool_name": "Edit",
+      "tool_input": {
+        "file_path": "/r/public/js/vendor/lib.js",
+        "new_string": "el.innerHTML = x"
+      }
+    }
+  ],
+  [
+    "deny",
+    {
+      "tool_name": "MultiEdit",
+      "tool_input": {
+        "file_path": "/r/src/a.ts",
+        "edits": [
+          {
+            "new_string": "ok"
+          },
+          {
+            "new_string": "n.outerHTML = s"
+          }
+        ]
+      }
+    }
+  ],
+  [
+    "deny",
+    {
+      "tool_name": "Edit",
+      "tool_input": {
+        "file_path": "/r/wrangler.toml",
+        "new_string": "usage_model = \"standard\""
+      }
+    }
+  ],
+  [
+    "allow",
+    {
+      "tool_name": "Read",
+      "tool_input": {
+        "file_path": "/r/a.js"
+      }
+    }
+  ],
+  [
+    "deny",
+    {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "claude --dangerously-skip-permissions -p hi"
+      }
+    }
+  ],
+  [
+    "allow",
+    {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "claude --permission-mode auto -p hi"
+      }
+    }
+  ],
+  [
+    "allow",
+    "not an object"
+  ]
 ]

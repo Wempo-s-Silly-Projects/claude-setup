@@ -1,0 +1,31 @@
+name: Guard tests
+
+# Runs every hooks/guard-cases.json case through hooks/guard.py, so a change
+# to the guard can't quietly stop blocking a banned command. Also checks the
+# shell scripts parse. Hardened per
+# https://docs.github.com/en/actions/reference/security/secure-use.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Guard cases
+        run: python3 hooks/test_guard.py
+      - name: Shell scripts parse
+        run: |
+          for f in $(git ls-files '*.sh'); do bash -n "$f"; done

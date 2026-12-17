@@ -1,0 +1,11 @@
+# Code owners (https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners).
+# Changes to these paths ask Wempo for review: they decide what runs in CI,
+# what gets installed, what ships and what every Claude session is allowed to do.
+
+/.github/         @ItsWempo
+/install.sh       @ItsWempo
+/settings.json    @ItsWempo
+/hooks/           @ItsWempo
+/cloud/           @ItsWempo
+/rules/           @ItsWempo
+/CLAUDE.md        @ItsWempo
