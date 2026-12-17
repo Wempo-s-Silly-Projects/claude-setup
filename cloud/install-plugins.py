@@ -69,8 +69,11 @@ RETIRED = {
     "windsor.ai-ads-and-marketing-data@anthropic-plugin-directory",
 }
 ECC_MARKETPLACE = "ecc"
-# Shipped by this repo already (rules/ecc/), so not copied from upstream.
-ECC_RULES_KEPT = {"common", "web"}
+# common and web ship in this repo (rules/ecc/). ECC's README: "Claude Code plugins cannot distribute rules, so add only the
+# rule packs you actually want" (common + your stack). These are the stacks
+# our repos use: JS (typescript pack), the Python hook scripts, and Ruby for
+# the Discourse repo. https://github.com/affaan-m/ECC#claude-code-details
+ECC_RULES_WANTED = {"typescript", "python", "ruby"}
 
 START = time.monotonic()
 
@@ -162,10 +165,10 @@ def finish_ecc():
     if os.path.isdir(upstream):
         for name in sorted(os.listdir(upstream)):
             src = os.path.join(upstream, name)
-            if os.path.isdir(src) and name not in ECC_RULES_KEPT:
+            if os.path.isdir(src) and name in ECC_RULES_WANTED:
                 shutil.copytree(src, os.path.join(target, name), dirs_exist_ok=True)
                 copied += 1
-    print(f"claude-setup: ECC language rule sets added: {copied}")
+    print(f"claude-setup: ECC language rule sets added: {copied} of {len(ECC_RULES_WANTED)}")
 
     # The plugin install skips ECC's npm packages (its package.json uses
     # overrides), but its scripts need them. --ignore-scripts keeps package

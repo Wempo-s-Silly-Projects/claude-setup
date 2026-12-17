@@ -37,7 +37,7 @@ GitHub, then runs `bash install.sh --cloud`. That writes into `~/.claude`:
 | `rules/ecc/` | Installed as is. |
 | `settings.json` | Installed without the keys listed below. |
 | Plugins | All 24 from `settings.json` are installed, with their marketplaces. See [Plugins](#plugins). |
-| ECC | The plugin, its npm packages and every language rule set. See [ECC](#ecc). |
+| ECC | The plugin, its npm packages and the TypeScript, Python and Ruby rule sets. See [ECC](#ecc). |
 | `.remember/` | Skipped. The `remember` plugin keeps its notes in the project folder, and a cloud container is thrown away anyway. |
 
 The script always exits 0. If GitHub is unreachable or the install fails, the
@@ -88,10 +88,14 @@ about 3 minutes, and a new Claude process in that container loaded them.
 `claude plugin install ecc@ecc` brings ECC's agents, skills, commands and
 hooks. The cloud install then adds the two parts a plugin install leaves out:
 
-- **Rules.** `common` and `web` ship in this repo. The other language sets
-  are copied from the ECC checkout into `~/.claude/rules/ecc/`. They are
-  scoped with `paths:`, so each one only loads when a matching file is being
-  worked on.
+- **Rules.** `common` and `web` ship in this repo. Plugins can't carry
+  rules, and ECC's README says to add only the packs for the stacks you use,
+  so just `typescript` (our JavaScript), `python` (the hook scripts) and
+  `ruby` (the Discourse repo) are copied from the ECC checkout into
+  `~/.claude/rules/ecc/`. They are scoped with `paths:`, so each one only
+  loads when a matching file is being worked on. Nothing else from ECC is
+  copied by hand: its agents, skills, commands and hooks come from the
+  plugin only, as the README asks.
 - **npm packages.** ECC's scripts need five small packages that the plugin
   install skips. They are installed with `npm install --omit=dev
   --ignore-scripts` in the plugin's folder, the same way ECC's own installer
