@@ -26,26 +26,6 @@
         ]
       }
     ],
-    "Stop": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "python3 -c \"import sys, json; msg = json.load(sys.stdin).get('last_assistant_message', ''); sys.exit(2 if len(msg.split()) > 25 and len(msg.split()) < 90 and '###' not in msg else 0)\" || (echo 'Too brief: expand your final response with ### headings covering root cause, changes made, and verification steps.' >&2 && exit 2)"
-          }
-        ]
-      }
-    ],
-    "UserPromptSubmit": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "echo 'Style reminder: State your hypothesis before tool batches, synthesize findings before editing, and end with ### headings.'"
-          }
-        ]
-      }
-    ],
     "PreCompact": [
       {
         "hooks": [
@@ -135,7 +115,6 @@
       }
     }
   },
-  "outputStyle": "GLM-Flash",
   "sandbox": {
     "enabled": true
   },

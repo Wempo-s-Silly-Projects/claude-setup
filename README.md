@@ -10,8 +10,7 @@ machine-specific paths.
 | Path | What it is |
 |---|---|
 | `CLAUDE.md` | Global instructions: plan before acting, think through edge cases, narrate progress, and answer in a fixed three-part format (analysis, plan, summary). |
-| `output-styles/glm-flash.md` | The **GLM-Flash** output style: a hypothesis before every tool batch, parallel exploration, and a structured `###` wrap-up. |
-| `settings.json` | Settings: the output style, sandbox on, the plugin list and marketplaces, the three style hooks (a pre-tool reminder, a stop-length check, a per-prompt reminder), the hard-rule hooks below, and permission rules (routine git/pnpm/read commands run without asking; npm/npx are denied). |
+| `settings.json` | Settings: sandbox on, the plugin list and marketplaces, a pre-tool reminder hook, the hard-rule hooks below, and permission rules (routine git/pnpm/read commands run without asking; npm/npx are denied). |
 | `hooks/guard.py` | PreToolUse guard that blocks, whatever Claude remembers: npm/npx, a push to `release` without `WEMPO_RELEASE_OK=1` (only after Wempo OKs that release), a bare `wrangler deploy` where the repo has a deploy script, Workers Paid / usage-model changes, the skip-permissions flag, and innerHTML/outerHTML/insertAdjacentHTML/document.write in code. Test cases: `hooks/guard-cases.json`. |
 | `hooks/hard-rules.sh` | Prints the hard rules on PreCompact (steers the summary) and on SessionStart after a compaction (puts them back in context). |
 | `rules/ecc/` | Coding, testing, git, security and agent rules from [ECC](https://github.com/affaan-m/ECC) (MIT, see `rules/ecc/LICENSE-ECC-MIT`). |
@@ -20,7 +19,7 @@ machine-specific paths.
 | `.remember/` | Empty scaffold for the `remember` plugin's memory files (fill it yourself; nothing personal is included). |
 | `install.sh` | Backs up your current `~/.claude` files, then copies this setup in. |
 | `cloud/` | Makes the setup work in Claude Code cloud sessions: a setup script for the cloud environment, the settings filter it uses and the plugin installer. See [cloud/README.md](cloud/README.md). |
-| `chat/` | A cut-down version for normal claude.ai chats, which have no hooks, plugins or output styles. See [chat/README.md](chat/README.md). |
+| `chat/` | A cut-down version for normal claude.ai chats, which have no hooks or plugins. See [chat/README.md](chat/README.md). |
 
 ## Install
 
@@ -42,7 +41,7 @@ machine-specific paths.
    installer do it: `bash ~/claude-setup/install.sh --plugins`.
 
 Prefer to merge by hand? Copy only the pieces you want (for example just
-`output-styles/glm-flash.md`) into `~/.claude/`.
+`hooks/guard.py`) into `~/.claude/`.
 
 ## Cloud sessions
 
