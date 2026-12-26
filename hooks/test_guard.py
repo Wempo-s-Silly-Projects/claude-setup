@@ -81,10 +81,13 @@ def payload_for(hook_input, folders):
 def decision(payload):
     """Returns (decision, reason, seconds) for one hook call."""
     start = time.perf_counter()
-    run = subprocess.run(
-        [sys.executable, "-I", str(GUARD)],
-        input=payload, capture_output=True, text=True, timeout=10, check=False,
-    )
+    try:
+        run = subprocess.run(
+            [sys.executable, "-I", str(GUARD)],
+            input=payload, capture_output=True, text=True, timeout=10, check=False,
+        )
+    except subprocess.TimeoutExpired:
+        return "crash", "no answer in 10 s", 10.0
     took = time.perf_counter() - start
     if run.returncode != 0 or run.stderr:
         return "crash", run.stderr, took
@@ -94,6 +97,42 @@ def decision(payload):
     return out["permissionDecision"], out["permissionDecisionReason"], took
 
 
+def hostile_commands():
+    """Input that sends a careless regex into a backtracking spin."""
+    many = 20_000
+    return [
+        "sed -i 's/" + "\\a" * many + "' src/a.ts",
+        "sed -i 's/x/" + "\\a" * many + "' src/a.ts",
+        "git push -" + "f" * many * 3 + "! origin",
+        "bash -" + "c" * many * 3 + "! x",
+        "wrangler d1 execute db --remote --command '" + "/*" * many + "'",
+        "wrangler d1 execute db --remote --command \"" + "'" * (many + 1) + "\"",
+        "cat > wrangler.toml <<'EOF'\n" + "\n" * many * 3 + "x\nEOF",
+        "curl -d '" + "/subscriptions POST " * many + "' https://example.com",
+        "gh api -f 'body=" + "/refs/tags/a" * many + " x'",
+        "python3 - <<'EOF'\n" + "read" * many * 3 + "\nEOF",
+        "python3 - <<'EOF'\n" + "run([" * many + "\nEOF",
+        "python3 - <<'EOF'\n" + "run(x) " * many + "\nEOF",
+        "python3 - <<'EOF'\n" + "'\"" * many + "\nEOF",
+        "eval " * 9 + "wrangler " * many,
+        "echo " + "$((" * many,
+        "echo " + "${" * many,
+        "echo " + '"$(' * many,
+        "git commit -m $'" + "\\a" * many,
+        "echo `" + "\\a" * many,
+    ]
+
+
+def check_speed(limit=1.0):
+    slow = 0
+    for command in hostile_commands():
+        got, reason, took = decision(json.dumps({"tool_name": "Bash", "tool_input": {"command": command}}))
+        if got == "crash" or took > limit:
+            slow += 1
+            print(f"hostile input: {got} after {took:.1f} s: {command[:60]!r} {reason[-80:]}")
+    return slow
+
+
 def check(cases, folders):
     failures, times = 0, []
     for number, (expected, hook_input) in enumerate(cases, 1):
@@ -101,6 +140,8 @@ def check(cases, folders):
         times.append(took * 1000)
         if any(key in reason for key in FAKE_KEYS.values()):
             got = "leaked the key"
+        if "WEMPO_" in reason:
+            got = "told the model how to approve itself"
         if got != expected:
             failures += 1
             print(f"case {number}: expected {expected}, got {got}: {json.dumps(hook_input)[:160]} {reason[:80]}")
@@ -117,8 +158,10 @@ def main():
         ]
         failures, times = check(cases, folders)
     print(f"{len(cases) - failures}/{len(cases)} guard cases pass")
+    slow = check_speed()
+    print(f"{len(hostile_commands()) - slow}/{len(hostile_commands())} hostile inputs answered within 1 s")
     print(f"time per call: median {statistics.median(times):.0f} ms, slowest {max(times):.0f} ms")
-    return 1 if failures else 0
+    return 1 if failures or slow else 0
 
 
 if __name__ == "__main__":
