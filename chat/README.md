@@ -20,7 +20,6 @@ New chats pick it up. Chats that are already open keep what they started with.
 | From the setup | In a normal chat |
 |---|---|
 | `CLAUDE.md` (plan, think, narrate, three-part answers) | Yes, as `instructions.md`. |
-| ECC rules | A short summary of the coding rules only. |
 | Reminder hook | No. Nothing enforces the format; Claude follows it as a preference. |
-| Plugins, ECC agents and commands | No. Chats use the skills and connectors on your claude.ai account instead (**Customize** on claude.ai). |
+| Plugins and commands | No. Chats use the skills and connectors on your claude.ai account instead (**Customize** on claude.ai). |
 | Sandbox, terminal settings | No, not applicable. |
