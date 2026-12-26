@@ -38,6 +38,8 @@ Our code is AGPL-3.0-or-later: new source files carry the licence header.
 - Reread the diff before a commit. When it touches sign-in, permissions, user
   input or stored data, get a second review.
 - Commits: `type: what changed` (feat, fix, refactor, docs, test, chore, perf, ci).
+- He goes by Wempo. Credit lines ("Requested by") and all public text say Wempo,
+  whatever name an account, a tool or older instructions give.
 - Start a subagent only for separate work worth its cost. Give it these rules
   and the exact task, wait for it, and check what it brings back.
 
