@@ -11,7 +11,8 @@ so a bug here never stops a session from working.
 Rules (each one is a rule_* or check_* function below):
   - pnpm/pnpx only: no npm or npx commands.
   - production is the live site (it was called release before 12-19): no push
-    to either, no tag or GitHub release and no rollback without Wempo's OK.
+    to either, no deploy without --env beta or preview, no tag, GitHub release or rollback
+    without Wempo's OK.
   - deploy through the repo's script; a bare `wrangler deploy` only --dry-run.
   - NO Workers Paid, no KV, no Durable Objects.
   - remote D1 writes only with Wempo's OK.
@@ -33,6 +34,7 @@ does (quotes, heredocs, $(...), pipes), walk() follows them (env prefixes,
 sudo, bash -c, cd), and the rules look at real arguments. That is why the same
 words in a commit message, a grep pattern or a doc don't trip a rule.
 """
+import fnmatch
 import json
 import os
 import re
@@ -47,6 +49,8 @@ WORKERS_PAID = re.compile(
 )
 HTML_SINK = re.compile(
     r"\.(?:inner|outer)HTML\s*\+?=(?!=)|\binsertAdjacentHTML\s*\(|\bdocument\.write(?:ln)?\s*\("
+    r"|\[\s*[\"'`](?:inner|outer)HTML[\"'`]\s*\]\s*\+?=(?!=)|\[\s*[\"'`]insertAdjacentHTML[\"'`]\s*\]\s*\("
+    r"|\bdocument\s*\[\s*[\"'`]write(?:ln)?[\"'`]\s*\]\s*\("
 )
 CODE_EXT = (".js", ".mjs", ".cjs", ".ts", ".tsx", ".jsx", ".gjs", ".gts", ".html", ".vue", ".svelte")
 
@@ -61,8 +65,11 @@ ASK_WEMPO = (
     "Stop and ask Wempo. Only after he says yes to it in his own words in this conversation may you add the "
     "approval marker that the top of hooks/guard.py describes."
 )
-RELEASE = "Blocked: this changes the live site or a release (production, a tag, a rollback). " + ASK_WEMPO
+RELEASE = (
+    "Blocked: this changes the live site or a release (a production push, a deploy without `--env beta`, a tag, a rollback). " + ASK_WEMPO
+)
 DB_OK = "Blocked: this changes a remote D1 database. " + ASK_WEMPO + " Then follow the wempos-forum-ritual skill."
+NOT_LIVE = (["beta"], ["preview"])  # what --env may name without touching the live site
 USE_DEPLOY_SCRIPT = (
     "Never a bare wrangler deploy: it skips the build stamp. Beta is `pnpm run deploy --env beta`; a live deploy "
     "needs Wempo's OK in his own words first. `wrangler deploy --dry-run` is fine."
@@ -71,7 +78,7 @@ EXTRA_DASHES = (
     "The extra `--` makes Wrangler ignore what follows, so this deploys to the LIVE site. "
     "Beta is `pnpm run deploy --env beta`."
 )
-NO_PAID = "NO Workers Paid, ever: no usage-model or subscription change. Cut traffic instead."
+NO_PAID = "NO Workers Paid, ever: no usage-model, cpu_ms or subscription change. Cut traffic instead."
 NO_KV = "D1 and R2 only: no KV and no Durable Objects. Store it in D1, or ask Wempo first."
 NO_SINK = (
     "No innerHTML/outerHTML/insertAdjacentHTML/document.write: build DOM with "
@@ -366,7 +373,7 @@ PNPM_VALUES = {"-C", "--dir", "--filter", "-F", "--package"}
 PNPM_FLAGS = {"-r", "-s", "-w", "-y", "-c", "--recursive", "--silent", "--workspace-root", "--yes", "--shell-mode",
               "--parallel", "--stream", "--no-bail"}
 PNPM_BINS = {"wrangler", "playwright", "claude", "prettier", "eslint", "cross-env"}
-PNPM_WORDS = PNPM_BINS | SHELLS | {"exec", "dlx", "x", "run", "npm", "npx"}
+PNPM_WORDS = PNPM_BINS | SHELLS | {"exec", "dlx", "x", "run", "deploy", "npm", "npx"}
 
 
 def base(word):
@@ -663,6 +670,8 @@ def remember(call, state):
 # ---- files: secrets, vendored code, configs
 
 SECRET_NAME = re.compile(r"(?:\.dev\.vars|\.env)(?:\.[\w.*-]+)?\*?|\.npmrc")
+SECRET_FILES = (".env", ".env.local", ".env.production", ".dev.vars", ".npmrc")
+GLOB = re.compile(r"\.(?=.{0,60}[*?\[]).{1,80}")  # a dotfile name with a wildcard in it
 TEMPLATE = re.compile(r"\.(?:example|sample|template|tmpl|dist)$")
 LINT_CONFIG = re.compile(
     r"(?:eslint|prettier|stylelint|commitlint|oxlint)\.config(?:\.[\w-]+)*\.[cm]?[jt]s"
@@ -671,14 +680,27 @@ LINT_CONFIG = re.compile(
 VENDOR = re.compile(r"(?:^|/)public/js/vendor(?:/|$)")
 FORUM_GATE = re.compile(r"(.*)/(?:\.claude/hooks/.*|\.claude/settings[^/]*\.json|scripts/check\.sh)")
 NO_KV_IN_CONFIG = re.compile(r"\bkv_namespaces\b|\bdurable_objects\b|\bnew_(?:sqlite_)?classes\b")
+PAID_LIMIT = re.compile(r"cpu_ms[\"']?\s*[:=]")  # the free plan refuses the deploy (error 100328)
 COMMENT_LINE = re.compile(r"^[ \t]*(?:#|//).*$", re.M)
 BYPASS_MODE = re.compile(r"defaultMode[\"']?\s*:\s*[\"']?bypassPermissions")
 CHROME_CHANNEL = re.compile(r"\bchannel[\"']?\s*[:=]\s*[\"'`](?:chrome|msedge)(?:-\w+)?[\"'`]")
 
+COMMENT = re.compile(r"^[ \t]*(?:#|//).*$|^[ \t]*/?\*(?:(?!\*/).)*|[ \t](?://|#[ \t]).*$", re.M)
+
+
+def picks_chrome(code):
+    return bool(CHROME_CHANNEL.search(code)) and bool(CHROME_CHANNEL.search(COMMENT.sub("", code)))
+
+
+def matches_secret(glob):
+    return bool(GLOB.fullmatch(glob)) and any(fnmatch.fnmatchcase(name, glob) for name in SECRET_FILES)
+
 
 def is_secret(path):
-    """True for .env, app/.dev.vars, HEAD:.env and so on, but not for templates."""
+    """True for .env, app/.dev.vars, HEAD:.env, .en? and so on, but not for templates."""
     name = re.split(r"[/:]", path.strip())[-1]
+    if re.match(r"\.\w", name) and matches_secret(name):  # not .*, which is a regex more often than a glob
+        return True
     return bool(SECRET_NAME.fullmatch(name)) and not TEMPLATE.search(name)
 
 
@@ -718,14 +740,15 @@ def check_text(path, text, old=""):
     name = os.path.basename(path)
     if is_checked_code(path) and HTML_SINK.search(text):
         raise Deny(NO_SINK)
-    if path.endswith(CODE_EXT) and CHROME_CHANNEL.search(text):
+    if path.endswith(CODE_EXT) and picks_chrome(text):
         raise Deny(NO_BROWSER)
     if re.fullmatch(r"wrangler\..*(?:toml|jsonc?)", name):
         if "usage_model" in text:
             raise Deny(NO_PAID)
-        count = [len(NO_KV_IN_CONFIG.findall(COMMENT_LINE.sub("", part))) for part in (text, old)]
-        if count[0] > count[1]:
-            raise Deny(NO_KV)
+        for banned, reason in ((NO_KV_IN_CONFIG, NO_KV), (PAID_LIMIT, NO_PAID)):
+            count = [len(banned.findall(COMMENT_LINE.sub("", part))) for part in (text, old)]
+            if count[0] > count[1]:
+                raise Deny(reason)
     if re.fullmatch(r"settings.*\.json", name) and BYPASS_MODE.search(text) and not BYPASS_MODE.search(old):
         raise Deny(NO_SKIP)
 
@@ -787,7 +810,7 @@ def rule_cloudflare(call):
     if (first in ("deploy", "publish") or ships) and not is_on(call.args, "--dry-run"):
         if has_deploy_script(call.path((option_values(call.args, "--cwd") or ["."])[0])):
             raise Deny(USE_DEPLOY_SCRIPT)
-    if first == "rollback" and option_values(call.args, "--env", "-e") != ["beta"]:
+    if first == "rollback" and option_values(call.args, "--env", "-e") not in NOT_LIVE:
         call.needs_ok("WEMPO_RELEASE_OK", RELEASE)
     if first == "kv" and "create" in words:
         raise Deny(NO_KV)
@@ -795,14 +818,24 @@ def rule_cloudflare(call):
         call.needs_ok("WEMPO_DB_OK", DB_OK)
 
 
+MAY_CHANGE_PLAN = re.compile(r"\b(?:api|dash)\.cloudflare\.com|://[$\ue001]|(?:^|\s)[$\ue001]")
+
+
+def only_reads_docs(text):
+    """True when every address is written out and none is Cloudflare's API or dashboard."""
+    return "://" in text and not MAY_CHANGE_PLAN.search(text)
+
+
 def rule_paid_plan(call):
-    """Only commands that could change a plan, so a doc or a grep may name it."""
+    """Only commands that could change a plan, so a doc, a grep or a web search may name it."""
     sends = call.name in ("wrangler", "cf", "curl", "wget", "http", "xh")  # not gh, which only reaches GitHub
-    if sends and WORKERS_PAID.search(" ".join([*call.args, call.stdin, *map(text_of, call.before)])):
-        raise Deny(NO_PAID)
+    if sends and call.args[:1] != ["docs"] and not only_reads_docs(" ".join(call.args)):
+        if WORKERS_PAID.search(" ".join([*call.args, call.stdin, *map(text_of, call.before)])):
+            raise Deny(NO_PAID)
     code = interpreter_code(call)
-    if WORKERS_PAID.search(code) and re.search(r"fetch|request|urlopen|subprocess|exec", code):
-        raise Deny(NO_PAID)
+    if WORKERS_PAID.search(code) and re.search(r"fetch|request|urlopen|curl|wrangler|\bcf\b", code):
+        if not only_reads_docs(code):
+            raise Deny(NO_PAID)
 
 
 def is_remote_write(call, words):
@@ -846,6 +879,11 @@ def rule_pnpm_scripts(call):
         call.needs_ok("WEMPO_DB_OK", DB_OK)
     if "deploy" in call.args and "--" in call.args[call.args.index("deploy"):]:
         raise Deny(EXTRA_DASHES)
+    script = pnpm_rest(call.args)
+    if script[:1] in (["run"], ["run-script"]):
+        script = pnpm_rest(script[1:])
+    if script[:1] == ["deploy"] and option_values(script, "--env", "-e") not in NOT_LIVE and not is_on(script, "--dry-run"):
+        call.needs_ok("WEMPO_RELEASE_OK", RELEASE)
 
 
 GH_LIVE = re.compile(r"[/=]refs/(?:heads/(?:production|release)|tags/\S{1,200})$|^/?repos/[^/]+/[^/]+/releases(?:/\d+)?$")
@@ -999,6 +1037,14 @@ def skips_hooks(git):
     return False
 
 
+def hook_manager_off(env):
+    return (
+        env.get("HUSKY") == "0"
+        or env.get("LEFTHOOK", "").lower() in ("0", "false")
+        or bool(env.get("LEFTHOOK_EXCLUDE"))
+    )
+
+
 def rule_git_hooks(call):
     git = call.git
     if git.sub == "config":
@@ -1011,7 +1057,7 @@ def rule_git_hooks(call):
     if (
         skips_hooks(git)
         or any("core.hookspath" in config.lower() for config in configs)
-        or call.env.get("HUSKY") == "0"
+        or hook_manager_off(call.env)
     ):
         raise Deny(NO_HOOK_SKIP)
 
@@ -1125,15 +1171,35 @@ DUMPS_ENV = re.compile(r"(?:print|log|dumps|stringify|write)\s*\(\s*(?:dict\s*\(
                        r"|^\s*process\.env\s*$")
 
 
+SED_HIDES = re.compile(  # s/=.*/=***/ and s/^([^=]*)=.*/\1=***/, with no & or \2 that brings the value back
+    r"s([^\w\s\\])(?:=|\^?\\?\(\[\^=\]\\?[+*]\\?\)=)\.\*[$\ue000]?\1(?:\\1)?[^\\&]*\1[gp]*")
+NAME_PATTERN = re.compile(r"\^(?:\[(?:\^=|[\w-]+)\](?:\\?[+*])?){1,3}=?")
+KEEPS_LINES = GREPS | {"cat", "head", "tail", "sort", "uniq"}
+
+
+def values_dropped(call):
+    """True when this stage or a later one is names_only and nothing before it saves the values."""
+    for stage in [call, *call.after]:
+        if names_only(stage):
+            return True
+        saves = any(op in OUTPUTS and not re.fullmatch(r"\d+|-|/dev/null", path) for op, path in stage.redirs)
+        if stage.name not in KEEPS_LINES or saves or (stage.name == "sort" and has_flag(stage.args, "o", "--output")):
+            return False
+    return False
+
+
 def names_only(call):
     """True when this stage keeps key names or a count and drops the values."""
     joined = " ".join(call.args)
     if call.name == "cut":
         return bool(re.search(r"-d ?=", joined) and re.search(r"-f ?1(?:\s|$)", joined))
     if call.name in ("awk", "gawk", "mawk"):
-        return bool(re.search(r"-F ?\[?=", joined) and re.search(r"\{ ?print \W?1 ?\}", joined))
+        return bool(re.search(r"-F ?\[?=", joined) and re.search(r"\{ ?print \W?1 ?(?:[ ,]\"[^\"]*\" ?|\"[^\"]*\" ?)?\}", joined))
     if call.name == "sed":
-        return any(re.match(r"s(.)=\.\*\1\1", arg) for arg in call.args) and not has_flag(call.args, "i", "--in-place")
+        return any(SED_HIDES.fullmatch(arg) for arg in call.args) and not has_flag(call.args, "i", "--in-place")
+    if call.name in GREPS and has_flag(call.args, "o", "--only-matching") and "-e" not in call.args:
+        if any(NAME_PATTERN.fullmatch(pattern) for pattern in positional(call.args)[:1]):
+            return True
     if call.name in GREPS:
         return has_flag(call.args, "[cqlL]", "--count", "--quiet", "--silent", "--files-with-matches")
     return call.name == "wc"
@@ -1158,7 +1224,7 @@ def file_arguments(call):
 
 
 def rule_secret_files(call):
-    counted = names_only(call)
+    counted = values_dropped(call)
     if any(op in ("<", "<>") and is_secret(path) for op, path in call.redirs):
         if not counted and call.name != "wrangler":
             raise Deny(NO_SECRET_FILE)
@@ -1173,6 +1239,8 @@ def rule_secret_files(call):
         args = []
     if any(names_secret(arg) or re.match(r"/proc/\w+/environ", arg) for arg in args):
         raise Deny(NO_SECRET_FILE)
+    if call.args[:1] != ["grep"] and any(matches_secret(arg[2:] if arg.startswith("./") else arg) for arg in args):
+        raise Deny(NO_SECRET_FILE)  # cat .* (but in `git grep .*` it is the pattern)
 
 
 def is_shown(call):
@@ -1255,7 +1323,7 @@ def rule_interpreter(call):
         return
     if DUMPS_ENV.search(code):
         raise Deny(NO_ENV_DUMP)
-    if CHROME_CHANNEL.search(code):
+    if picks_chrome(code):
         raise Deny(NO_BROWSER)
     for path in OPENS_FILE.findall(code):
         if is_secret(path):
@@ -1280,6 +1348,23 @@ def edits_in_place(call):
     )
 
 
+# The short options that name the file or folder, also at the end of a cluster: -o x, -sLo x, -qOx. The letters
+# left out of the cluster take a value themselves.
+SAVES_TO = {
+    "curl": re.compile(r"-[^-AbCdDeEFHhKmPQrtTuUwxXyYz]*?[oO](.*)", re.S),
+    "wget": re.compile(r"-[^-aeltTwQUARDIXBi]*?[oOP](.*)", re.S),
+}
+
+
+def download_targets(call):
+    found = option_values(call.args, "--output", "--output-document", "--output-dir", "--directory-prefix")
+    for arg, following in zip(call.args, [*call.args[1:], ""]):
+        saves = SAVES_TO[call.name].fullmatch(arg)
+        if saves:
+            found.append(saves.group(1) or following)
+    return [path for path in found if path != "-"]
+
+
 def changed_files(call):
     """Every path this command writes, moves or deletes."""
     found = [path for op, path in call.redirs if op in OUTPUTS and not re.fullmatch(r"\d+|-", path)]
@@ -1293,7 +1378,7 @@ def changed_files(call):
     elif call.name == "dd":
         found += [arg[3:] for arg in call.args if arg.startswith("of=")]
     elif call.name in ("curl", "wget"):
-        found += option_values(call.args, "-o", "--output", "-O", "--output-document")
+        found += download_targets(call)
     elif call.name in ("tar", "unzip"):
         found += option_values(call.args, "-C", "--directory", "-d")
     elif call.name in ("prettier", "eslint") and any(arg in ("--write", "-w", "--fix") for arg in call.args):

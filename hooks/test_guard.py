@@ -120,6 +120,12 @@ def hostile_commands():
         "echo " + '"$(' * many,
         "git commit -m $'" + "\\a" * many,
         "echo `" + "\\a" * many,
+        "cat .e" + "*a" * many,
+        "cat .e" + "*a" * 29,
+        "sed 's/=.*" + "/g" * many + "!' .env",
+        "curl -" + "s" * many * 3 + "! https://example.com",
+        "cat > a.js <<'EOF'\nchannel: 'chrome'\n" + "/* " * many + "\n" + " " * many + "\nEOF",
+        "cat > a.js <<'EOF'\n" + "['innerHTML'] " * many + "[" + " " * many + "\nEOF",
     ]
 
 
