@@ -9,7 +9,9 @@ from datetime import datetime, timezone
 from prices import cost, known_model
 
 KINDS = ("input", "output", "cache_read", "cache_write_5m", "cache_write_1h")
-COMMIT_LINE = re.compile(r"^\[(?:[^\]\n]*?)\b([0-9a-f]{7,40})\] (.+)$", re.M)
+# What git prints after a commit: [branch abc1234] subject
+COMMIT_LINE = re.compile(r"^\[(?:detached HEAD|\S+)(?: \(root-commit\))? ([0-9a-f]{7,40})\] (.+)$", re.M)
+MAKES_COMMITS = re.compile(r"\bgit\b[^\n]*?\b(?:commit|cherry-pick|revert|merge|am)\b")
 SESSION_URL = re.compile(r"claude\.ai/code/(session_[A-Za-z0-9]+)")
 THREAD_TITLE = re.compile(r'Thread title: \\?"(.+?)\\?"')
 
@@ -63,12 +65,23 @@ def read_lines(path):
                 yield entry
 
 
-def result_text(entry):
+def blocks(entry, kind):
     content = (entry.get("message") or {}).get("content")
-    if not isinstance(content, list):
-        return
-    for block in content:
-        if not isinstance(block, dict) or block.get("type") != "tool_result":
+    return [b for b in content if isinstance(b, dict) and b.get("type") == kind] if isinstance(content, list) else []
+
+
+def commit_commands(entry):
+    """Ids of the tool calls whose shell command can make a commit."""
+    for block in blocks(entry, "tool_use"):
+        command = (block.get("input") or {}).get("command")
+        if isinstance(command, str) and MAKES_COMMITS.search(command):
+            yield block.get("id")
+
+
+def result_text(entry, wanted):
+    """Output of the wanted tool calls only: any other text may be private."""
+    for block in blocks(entry, "tool_result"):
+        if block.get("tool_use_id") not in wanted:
             continue
         inner = block.get("content")
         if isinstance(inner, str):
@@ -95,7 +108,7 @@ def merge_call(calls, key, fresh):
 
 def read_file(path, agent):
     """(calls, commits, facts) of one transcript file."""
-    calls, commits, facts, last_ts = {}, [], {}, 0.0
+    calls, commits, facts, last_ts, committing = {}, [], {"cwds": []}, 0.0, set()
     for entry in read_lines(path):
         ts = stamp(entry.get("timestamp")) or last_ts
         last_ts = ts or last_ts
@@ -103,9 +116,11 @@ def read_file(path, agent):
         if branch and branch != "HEAD":
             facts["branch"] = branch
         if entry.get("cwd"):
-            facts.setdefault("cwd", entry["cwd"])
+            if entry["cwd"] not in facts["cwds"]:
+                facts["cwds"].append(entry["cwd"])
         kind = entry.get("type")
         if kind == "assistant":
+            committing.update(commit_commands(entry))
             message = entry.get("message") or {}
             if message.get("model") in (None, "<synthetic>"):
                 continue
@@ -116,7 +131,7 @@ def read_file(path, agent):
                             searches=int((usage.get("server_tool_use") or {}).get("web_search_requests") or 0))
                 merge_call(calls, (base, n), call)
         elif kind == "user":
-            for text in result_text(entry):
+            for text in result_text(entry, committing):
                 for sha, subject in COMMIT_LINE.findall(text):
                     commits.append({"sha": sha, "subject": subject.strip(), "ts": ts})
             if "title" not in facts:
@@ -167,12 +182,12 @@ def read_session(path):
     return {"session": os.path.basename(path)[:-len(".jsonl")], "facts": facts, "parts": parts}
 
 
-def drop_repeats(sessions):
+def drop_repeats(sessions, seen=()):
     """A resumed or forked session copies old lines. Count each call once, in
-    the session that finished first."""
+    the session that finished first. `seen` holds calls already paid for."""
     def finished(session):
         return max((c["ts"] for p in session["parts"] for c in p["calls"].values()), default=0.0)
-    seen = set()
+    seen = set(seen)
     for session in sorted(sessions, key=lambda s: (finished(s), s["session"])):
         for part in session["parts"]:
             part["calls"] = {k: c for k, c in part["calls"].items() if k not in seen}

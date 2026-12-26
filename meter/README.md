@@ -30,7 +30,7 @@ dollars, the session's title, branch and commit ids, never prompts or answers.
 A call belongs to the next commit made after it, and what follows the last
 commit belongs to that one. A subagent is matched to its own commits first.
 Quiet commits are found by their `Claude-Session:` trailer. A session with no
-commit is waste.
+commit is waste. A commit in a checkout the meter can't see counts as open.
 
 ## Good to know
 

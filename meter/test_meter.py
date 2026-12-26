@@ -35,10 +35,16 @@ def call(ts, key, model=OPUS, output=100, lines=2, **usage):
     return [{"type": "assistant", "timestamp": iso(ts), "requestId": "r" + key, "message": message}] * lines
 
 
-def committed(ts, sha, subject, branch="work"):
-    text = f"[{branch} {sha}] {subject}\n 1 file changed, 1 insertion(+)"
-    return [{"type": "user", "timestamp": iso(ts), "message": {"role": "user", "content": [
+def ran(ts, command, text):
+    """One shell command and what it printed."""
+    return [{"type": "assistant", "timestamp": iso(ts), "message": {"role": "assistant", "content": [
+        {"type": "tool_use", "id": "t", "name": "Bash", "input": {"command": command}}]}},
+            {"type": "user", "timestamp": iso(ts), "message": {"role": "user", "content": [
         {"type": "tool_result", "tool_use_id": "t", "content": text}]}}]
+
+
+def committed(ts, sha, subject, branch="work"):
+    return ran(ts, "git add -A && git commit -m x", f"[{branch} {sha}] {subject}\n 1 file changed, 1 insertion(+)")
 
 
 ONE_CALL = cost(OPUS, {"input": 10, "output": 100, "cache_read": 1000, "cache_write_5m": 50, "cache_write_1h": 150})
@@ -121,6 +127,26 @@ class Counting(Sandbox):
         self.collect()
         self.assertAlmostEqual(self.report()["usd"], 2 * ONE_CALL, places=4)
 
+    def test_the_save_hook_does_not_pay_a_fork_twice(self):
+        a = self.session("a", call(self.now, "m1"))
+        b = self.session("b", call(self.now, "m1"), call(self.now + 5, "m2"))
+        for path in (a, b, a, b):
+            self.run_meter("save", stdin={"transcript_path": path, "cwd": self.root})
+        self.assertAlmostEqual(self.report()["usd"], 2 * ONE_CALL, places=4)
+
+    def test_a_call_copied_into_a_subagent_counts_once(self):
+        path = self.session("a", call(self.now, "m1"))
+        self.session("a", call(self.now, "m1"), call(self.now, "m2"), sub="x")
+        self.run_meter("save", stdin={"transcript_path": path, "cwd": self.root})
+        self.assertEqual(sum(r["calls"] for r in self.rows("a")), 2)
+
+    def test_text_that_only_looks_like_a_commit_stays_out(self):
+        self.session("a", call(self.now, "m1"),
+                     ran(self.now, "cat log.txt", "[worker 20261226] login token for bob@example.com sent"))
+        self.collect()
+        self.assertNotIn("bob", json.dumps(self.rows("a")))
+        self.assertIsNone(self.rows("a")[0]["commit"])
+
     def test_broken_lines_are_skipped(self):
         path = self.session("a", call(self.now, "m1"))
         with open(path, "a", encoding="utf-8") as f:
@@ -191,6 +217,51 @@ class Outcomes(Sandbox):
         self.collect("--repo", self.root)
         self.assertEqual(self.outcomes(), {"feat: gone": "waste"})
 
+    def test_a_commit_in_a_checkout_we_cannot_see_is_not_waste(self):
+        self.session("a", call(self.now, "m1"), committed(self.now, "abcdef12", "feat: elsewhere"))
+        self.collect("--repo", self.root)
+        self.assertEqual(self.outcomes(), {"feat: elsewhere": "open"})
+
+    def test_the_save_hook_looks_in_every_folder_the_session_used(self):
+        t = self.now - 5000
+        sha = self.commit("feat: one", t)
+        self.git("checkout", "-q", "main")
+        self.git("merge", "-q", "--ff-only", "work")
+        path = self.session("a", call(t - 1, "m1"), committed(t, sha[:8], "feat: one"))
+        with tempfile.TemporaryDirectory() as other:
+            subprocess.run(["git", "init", "-q", other], check=True)
+            self.run_meter("save", stdin={"transcript_path": path, "cwd": other})
+        self.assertEqual(self.outcomes(), {"feat: one": "landed"})
+
+    def test_an_old_commit_with_the_same_subject_gets_no_credit(self):
+        t = self.now - 5000
+        self.git("checkout", "-q", "main")
+        self.commit("fix: lint", t - 300 * 86400)
+        old = self.commit("fix: lint", t)
+        self.git("reset", "-q", "--hard", "HEAD~1")
+        self.session("a", call(t - 1, "m1"), committed(t, old[:8], "fix: lint"))
+        self.collect("--repo", self.root)
+        self.assertEqual(self.outcomes(), {"fix: lint": "waste"})
+
+    def test_a_revert_that_never_landed_undoes_nothing(self):
+        t = self.now - 5000
+        sha = self.commit("feat: one", t)
+        self.git("checkout", "-q", "main")
+        self.git("merge", "-q", "--ff-only", "work")
+        self.git("checkout", "-q", "work")
+        self.commit('Revert "feat: one"', t + 50, f"This reverts commit {sha}.")
+        self.session("a", call(t - 1, "m1"), committed(t, sha[:8], "feat: one"))
+        self.collect("--repo", self.root)
+        self.assertEqual(self.outcomes(), {"feat: one": "landed"})
+
+    def test_two_quiet_commits_with_one_subject_both_count(self):
+        t, trailer = self.now - 5000, "Claude-Session: " + URL
+        one, two = self.commit("wip", t + 10, trailer), self.commit("wip", t + 900, trailer)
+        where = [{"type": "attachment", "timestamp": iso(t), "attachment": {"type": "session_context", "text": URL}}]
+        self.session("a", where, call(t, "m1"), call(t + 800, "m2"))
+        self.collect("--repo", self.root)
+        self.assertEqual({r["commit"] for r in self.rows("a")}, {one, two})
+
     def test_a_subagent_pays_for_its_own_commit(self):
         t = self.now - 5000
         mine, theirs = self.commit("feat: main", t + 10), self.commit("feat: sub", t + 20)
@@ -227,6 +298,17 @@ class Outcomes(Sandbox):
 
 
 class Brakes(Sandbox):
+    def setUp(self):
+        super().setUp()
+        os.makedirs(self.projects)
+
+    def test_no_transcripts_folder_never_means_go(self):
+        os.rmdir(self.projects)
+        self.assertEqual(self.check(usd_per_day=1)[0], 2)
+
+    def test_a_misspelt_limit_never_means_go(self):
+        self.assertEqual(self.check(usd_per_dya=0.01, tokens_per_day=1e9)[0], 2)
+
     def limit(self, **values):
         path = os.path.join(self.root, "limits.json")
         with open(path, "w", encoding="utf-8") as f:

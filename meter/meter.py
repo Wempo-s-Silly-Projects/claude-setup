@@ -27,28 +27,35 @@ from commits import Repo, git  # noqa: E402
 from transcripts import KINDS, day_of, drop_repeats, find_sessions, read_session  # noqa: E402
 
 STOP, UNSURE = 3, 2
+PARTS_OF_A_CALL = 20  # one response is billed in a few parts at most
 
 
 def config_dir():
     return os.environ.get("CLAUDE_CONFIG_DIR") or os.path.expanduser("~/.claude")
 
 
-def repos_at(paths):
+def repos_at(paths, since=None):
     tops = [(git(p, "rev-parse", "--show-toplevel") or "").strip() for p in paths]
-    return [Repo(top) for top in dict.fromkeys(tops) if top]
+    return [Repo(top, since) for top in dict.fromkeys(tops) if top]
 
 
-def nearby_repos(cwd):
-    """The checkout we are in, or every checkout right below the folder."""
-    if git(cwd, "rev-parse", "--show-toplevel"):
-        return repos_at([cwd])
-    return repos_at([os.path.join(cwd, n) for n in sorted(os.listdir(cwd))
-                     if os.path.exists(os.path.join(cwd, n, ".git"))])
+def checkouts(folder):
+    """The checkout this folder is in, or every checkout right below it."""
+    if git(folder, "rev-parse", "--show-toplevel"):
+        return [folder]
+    names = sorted(os.listdir(folder)) if os.path.isdir(folder) else []
+    return [os.path.join(folder, n) for n in names if os.path.exists(os.path.join(folder, n, ".git"))]
+
+
+def started(sessions):
+    """A day before the first call: no older commit can be this work's."""
+    first = min((c["ts"] for s in sessions for p in s["parts"] for c in p["calls"].values()), default=0)
+    return first - ledger.DAY if first else None
 
 
 def collect(args):
-    repos = repos_at(args.repo)
     sessions = drop_repeats([read_session(p) for p in find_sessions(args.projects)])
+    repos = repos_at(args.repo, started(sessions))
     saved = [e for e in (ledger.save(s, repos, args.ledger) for s in sessions) if e]
     print(f"{len(saved)} sessions, ${sum(e['usd'] for e in saved):.2f}, in {args.ledger}")
     return 0
@@ -89,7 +96,10 @@ def grouped(rows, key):
 
 
 def summary(args):
-    entries = ledger.settle_again(ledger.load(args.ledger), repos_at(args.repo))
+    entries = ledger.load(args.ledger)
+    days = [r["day"] for e in entries for r in e["rows"]]
+    since = ledger.day_start(min(days)) - ledger.DAY if days else None
+    entries = ledger.settle_again(entries, repos_at(args.repo, since))
     rows = [r for e in entries for r in e["rows"] if not args.day or r.get("day") == args.day]
     usd = sum(r["usd"] for r in rows)
     shas = {r["commit"] for r in rows if r["commit"] and r["outcome"] != "waste"}
@@ -150,7 +160,10 @@ def save_hook(args):
     data = json.load(sys.stdin)
     path = data.get("transcript_path") or ""
     if os.path.isfile(path):
-        ledger.save(read_session(path), nearby_repos(data.get("cwd") or "."), args.ledger)
+        paid = {(key, n) for key in ledger.paid_by_others(args.ledger, path) for n in range(PARTS_OF_A_CALL)}
+        (session,) = drop_repeats([read_session(path)], paid)
+        used = dict.fromkeys([data.get("cwd") or ".", *session["facts"].get("cwds", [])])
+        ledger.save(session, repos_at([c for f in used for c in checkouts(f)], started([session])), args.ledger)
     return 0
 
 

@@ -18,6 +18,9 @@ GRACE = 1.10  # past this much of a limit even wrapping up is over
 def read_limits(path):
     with open(path, encoding="utf-8") as f:
         raw = json.load(f)
+    unknown = sorted(set(raw) - set(LIMITS))
+    if unknown:  # a misspelt limit must not look like no limit
+        raise ValueError(f"{path} has {', '.join(unknown)}; the limits are {', '.join(LIMITS)}")
     limits = {k: float(raw[k]) for k in LIMITS if raw.get(k) is not None}
     if not limits:
         raise ValueError(f"{path} sets none of {', '.join(LIMITS)}")
@@ -31,6 +34,8 @@ def total(calls):
 
 def spent(projects, folder, now, only=None):
     """Today's spend here and in the ledger, and each session's own total."""
+    if not only and not os.path.isdir(projects):
+        raise ValueError(f"no transcripts folder at {projects}, so nothing can be counted")
     today = day_of(now)
     midnight = now - now % 86400
     paths = only or [p for p in find_sessions(projects) if touched(p) >= midnight - 86400]

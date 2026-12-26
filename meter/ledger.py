@@ -11,12 +11,15 @@ is matched to its own commits first. No commit at all means waste.
 import json
 import os
 import tempfile
+from datetime import datetime
 from bisect import bisect_left
 
 from commits import resolve
 from transcripts import KINDS, day_of, priced
 
 SHARED = "/mnt/project-files/"
+SAME_COMMIT = 120  # seconds between git printing a commit and its author date, at most
+HOUR, DAY = 3600, 86400
 
 
 def default_dir():
@@ -38,7 +41,8 @@ def commit_times(session, repos):
         for repo in repos:
             known = {repo.full(c["sha"]) for c in seen}
             for extra in repo.by_session(session["facts"].get("url")):
-                again = any(c["subject"] == extra["subject"] for c in seen)
+                again = any(c["subject"] == extra["subject"] and abs(c["ts"] - extra["author_ts"]) < SAME_COMMIT
+                            for c in seen)
                 if extra["sha"] not in known and not again and min(calls) <= extra["author_ts"]:
                     seen.append({"sha": extra["sha"], "subject": extra["subject"], "ts": extra["author_ts"]})
     return parts, sorted(seen, key=lambda c: c["ts"])
@@ -64,8 +68,9 @@ def rows_of(session, repos):
             sha, outcome, subject = None, "waste", None
             if commit:
                 if commit["sha"] not in settled:
-                    settled[commit["sha"]] = resolve(repos, commit["sha"], commit["subject"])
+                    settled[commit["sha"]] = resolve(repos, commit["sha"], commit["subject"], commit["ts"] - HOUR)
                 sha, outcome = settled[commit["sha"]]
+                outcome = outcome or "open"
                 subject = commit["subject"]
             key = (sha, call["model"], part["agent"], day_of(call["ts"]))
             row = rows.setdefault(key, {
@@ -110,9 +115,25 @@ def save(session, repos, folder):
     if not rows:
         return None
     entry = {"session": session["session"], "first_prompt_tokens": first_prompt(session),
-             "usd": round(sum(r["usd"] for r in rows), 6), "rows": rows}
+             "usd": round(sum(r["usd"] for r in rows), 6), "rows": rows,
+             "calls": sorted({key[0] for p in session["parts"] for key in p["calls"] if key[0]})}
     write_json(os.path.join(folder, session["session"] + ".json"), entry)
     return entry
+
+
+def paid_by_others(folder, path):
+    """Calls already in the ledger under a session from the same project folder:
+    a fork or a resumed session copies those lines into its own transcript."""
+    mine, near = os.path.basename(path), os.path.dirname(path)
+    paid = set()
+    for name in os.listdir(near):
+        if name.endswith(".jsonl") and name != mine:
+            try:
+                with open(os.path.join(folder, name[:-len(".jsonl")] + ".json"), encoding="utf-8") as f:
+                    paid.update(json.load(f).get("calls", []))
+            except (OSError, ValueError, AttributeError):
+                continue
+    return paid
 
 
 def load(folder):
@@ -129,14 +150,17 @@ def load(folder):
     return entries
 
 
+def day_start(day):
+    return datetime.fromisoformat(day + "T00:00:00+00:00").timestamp()
+
+
 def settle_again(entries, repos):
     """Commits land, or get reverted, after their session ends."""
     def fresh(row):
         if not repos or not row.get("commit"):
             return row
-        sha, outcome = resolve(repos, row["commit"], row.get("subject"))
-        # Not in any checkout we have here: keep what the session knew.
-        if outcome == "waste" and not any(r.owns(row["commit"]) for r in repos):
+        sha, outcome = resolve(repos, row["commit"], row.get("subject"), day_start(row["day"]))
+        if outcome is None:  # not in any checkout here: keep what the session knew
             return row
         return {**row, "commit": sha, "outcome": outcome}
     return [{**e, "rows": [fresh(r) for r in e["rows"]]} for e in entries]

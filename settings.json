@@ -20,7 +20,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "[ -z \"${WEMPO_LIMITS:-}\" ] || python3 \"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/meter/meter.py\" stop",
+            "command": "m=\"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/meter/meter.py\"; [ -z \"${WEMPO_LIMITS:-}\" ] || [ ! -f \"$m\" ] || python3 \"$m\" stop",
             "timeout": 10
           }
         ]
@@ -54,7 +54,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/meter/meter.py\" save",
+            "command": "m=\"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/meter/meter.py\"; [ ! -f \"$m\" ] || python3 \"$m\" save",
             "timeout": 30
           }
         ]
@@ -65,7 +65,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/meter/meter.py\" save",
+            "command": "m=\"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/meter/meter.py\"; [ ! -f \"$m\" ] || python3 \"$m\" save",
             "timeout": 30
           }
         ]

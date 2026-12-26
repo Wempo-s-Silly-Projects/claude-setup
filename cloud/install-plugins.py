@@ -154,7 +154,7 @@ def remove_retired(settings):
     except (OSError, ValueError):
         return
     for plugin in sorted((RETIRED | NEVER_INSTALL) & present - listed):
-        ok, note = run(["claude", "plugin", "uninstall", plugin])
+        ok, note = run(["claude", "plugin", "uninstall", "--keep-data", plugin])
         print(f"claude-setup: retired plugin {plugin} "
               f"{'removed' if ok else 'not removed: ' + note}")
 

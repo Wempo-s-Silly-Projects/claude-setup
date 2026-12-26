@@ -49,10 +49,10 @@ rm -rf "${DEST:?}/rules/ecc"
 # Hook scripts settings.json runs: the hard-rule guard and the compaction rules.
 cp "$SRC/hooks/guard.py" "$SRC/hooks/hard-rules.sh" "$DEST/hooks/"
 chmod +x "$DEST/hooks/guard.py" "$DEST/hooks/hard-rules.sh"
-# The cost meter those hooks run (meter/README.md).
-rm -rf "${DEST:?}/meter"
+# The cost meter those hooks run (meter/README.md). Limits you set stay yours.
 mkdir -p "$DEST/meter"
-cp "$SRC"/meter/*.py "$SRC"/meter/*.json "$DEST/meter/"
+cp "$SRC"/meter/*.py "$DEST/meter/"
+[ -f "$DEST/meter/loop-limits.json" ] || cp "$SRC/meter/loop-limits.json" "$DEST/meter/"
 # Skills: each one replaces its old copy whole, so two versions never mix.
 # Skills of your own in ~/.claude/skills/ are left alone.
 mkdir -p "$DEST/skills"
