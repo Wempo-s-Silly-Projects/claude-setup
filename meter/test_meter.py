@@ -134,6 +134,28 @@ class Counting(Sandbox):
             self.run_meter("save", stdin={"transcript_path": path, "cwd": self.root})
         self.assertAlmostEqual(self.report()["usd"], 2 * ONE_CALL, places=4)
 
+    def test_a_fork_is_not_paid_twice_when_the_original_is_elsewhere_or_gone(self):
+        for how in ("save", "collect"):
+            for gone in (True, False):
+                with self.subTest(how=how, gone=gone), tempfile.TemporaryDirectory() as home:
+                    ledger = os.path.join(home, "ledger")
+                    paths = []
+                    for folder, entries in (("one", call(self.now, "m1")),
+                                            ("two", call(self.now, "m1") + call(self.now + 5, "m2"))):
+                        os.makedirs(os.path.join(home, "projects", folder))
+                        paths.append(os.path.join(home, "projects", folder, folder + ".jsonl"))
+                        with open(paths[-1], "w", encoding="utf-8") as f:
+                            f.writelines(json.dumps(e) + "\n" for e in entries)
+                    self.run_meter("save", "--ledger", ledger, stdin={"transcript_path": paths[0], "cwd": home})
+                    if gone:
+                        os.unlink(paths[0])
+                    if how == "save":
+                        self.run_meter("save", "--ledger", ledger, stdin={"transcript_path": paths[1], "cwd": home})
+                    else:
+                        self.run_meter("collect", "--ledger", ledger, "--projects", os.path.join(home, "projects"))
+                    out = self.run_meter("report", "--ledger", ledger, "--json")
+                    self.assertAlmostEqual(json.loads(out[1])["usd"], 2 * ONE_CALL, places=4)
+
     def test_a_call_copied_into_a_subagent_counts_once(self):
         path = self.session("a", call(self.now, "m1"))
         self.session("a", call(self.now, "m1"), call(self.now, "m2"), sub="x")
@@ -308,6 +330,23 @@ class Brakes(Sandbox):
 
     def test_a_misspelt_limit_never_means_go(self):
         self.assertEqual(self.check(usd_per_dya=0.01, tokens_per_day=1e9)[0], 2)
+
+    def test_a_damaged_ledger_or_transcript_never_means_go(self):
+        os.makedirs(self.ledger, exist_ok=True)
+        path = os.path.join(self.ledger, "x.json")
+        for text in ("{", "[]", '{"rows": 1}', '{"rows": [{"day": "%s"}]}' % iso(self.now)[:10]):
+            with self.subTest(text=text):
+                with open(path, "w", encoding="utf-8") as f:
+                    f.write(text)
+                self.assertEqual(self.check(usd_per_day=1)[0], 2)
+        os.unlink(path)
+        os.symlink("/nowhere", os.path.join(self.projects, "x.jsonl"))
+        self.assertEqual(self.check(usd_per_day=1)[0], 2)
+
+    def test_a_limit_that_is_no_number_never_means_go(self):
+        for value in (float("nan"), float("inf"), [1], "lots"):
+            with self.subTest(value=value):
+                self.assertEqual(self.check(usd_per_day=value)[0], 2)
 
     def limit(self, **values):
         path = os.path.join(self.root, "limits.json")

@@ -27,7 +27,6 @@ from commits import Repo, git  # noqa: E402
 from transcripts import KINDS, day_of, drop_repeats, find_sessions, read_session  # noqa: E402
 
 STOP, UNSURE = 3, 2
-PARTS_OF_A_CALL = 20  # one response is billed in a few parts at most
 
 
 def config_dir():
@@ -54,7 +53,8 @@ def started(sessions):
 
 
 def collect(args):
-    sessions = drop_repeats([read_session(p) for p in find_sessions(args.projects)])
+    sessions = [read_session(p) for p in find_sessions(args.projects)]
+    drop_repeats(sessions, ledger.paid_elsewhere(ledger.load(args.ledger), {s["session"] for s in sessions}))
     repos = repos_at(args.repo, started(sessions))
     saved = [e for e in (ledger.save(s, repos, args.ledger) for s in sessions) if e]
     print(f"{len(saved)} sessions, ${sum(e['usd'] for e in saved):.2f}, in {args.ledger}")
@@ -146,8 +146,8 @@ def check(args):
     try:
         limits = brake.read_limits(args.limits)
         day, each = brake.spent(args.projects, args.ledger, time.time())
-    except (OSError, ValueError) as err:
-        print(json.dumps({"stop": None, "error": str(err)}))
+    except Exception as err:  # whatever went wrong, it never means go
+        print(json.dumps({"stop": None, "error": f"{type(err).__name__}: {err}"}))
         return UNSURE
     over = brake.passed(limits, day, each)
     print(json.dumps({"stop": bool(over), "why": brake.words(over), "day": day}))
@@ -160,8 +160,8 @@ def save_hook(args):
     data = json.load(sys.stdin)
     path = data.get("transcript_path") or ""
     if os.path.isfile(path):
-        paid = {(key, n) for key in ledger.paid_by_others(args.ledger, path) for n in range(PARTS_OF_A_CALL)}
-        (session,) = drop_repeats([read_session(path)], paid)
+        session = read_session(path)
+        drop_repeats([session], ledger.paid_elsewhere(ledger.load(args.ledger), {session["session"]}))
         used = dict.fromkeys([data.get("cwd") or ".", *session["facts"].get("cwds", [])])
         ledger.save(session, repos_at([c for f in used for c in checkouts(f)], started([session])), args.ledger)
     return 0

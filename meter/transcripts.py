@@ -170,27 +170,29 @@ def find_sessions(projects):
 
 def read_session(path):
     """One session: its id, facts, and one part per transcript file."""
-    parts, facts = [], {}
+    parts, facts, unread = [], {}, []
     for file, agent in session_files(path):
         try:
             calls, commits, own = read_file(file, agent)
         except OSError:
+            unread.append(file)
             continue
         parts.append({"calls": calls, "commits": commits, "agent": agent})
         for key, value in own.items():
             facts.setdefault(key, value)
-    return {"session": os.path.basename(path)[:-len(".jsonl")], "facts": facts, "parts": parts}
+    return {"session": os.path.basename(path)[:-len(".jsonl")], "facts": facts, "parts": parts,
+            "unread": unread}
 
 
-def drop_repeats(sessions, seen=()):
+def drop_repeats(sessions, paid=()):
     """A resumed or forked session copies old lines. Count each call once, in
-    the session that finished first. `seen` holds calls already paid for."""
+    the session that finished first. `paid` holds ids of calls the ledger already has."""
     def finished(session):
         return max((c["ts"] for p in session["parts"] for c in p["calls"].values()), default=0.0)
-    seen = set(seen)
+    seen = set()
     for session in sorted(sessions, key=lambda s: (finished(s), s["session"])):
         for part in session["parts"]:
-            part["calls"] = {k: c for k, c in part["calls"].items() if k not in seen}
+            part["calls"] = {k: c for k, c in part["calls"].items() if k not in seen and k[0] not in paid}
             seen.update(part["calls"])
     return sessions
 

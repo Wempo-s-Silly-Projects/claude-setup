@@ -10,9 +10,10 @@ is matched to its own commits first. No commit at all means waste.
 """
 import json
 import os
+import sys
 import tempfile
-from datetime import datetime
 from bisect import bisect_left
+from datetime import datetime
 
 from commits import resolve
 from transcripts import KINDS, day_of, priced
@@ -121,33 +122,31 @@ def save(session, repos, folder):
     return entry
 
 
-def paid_by_others(folder, path):
-    """Calls already in the ledger under a session from the same project folder:
-    a fork or a resumed session copies those lines into its own transcript."""
-    mine, near = os.path.basename(path), os.path.dirname(path)
-    paid = set()
-    for name in os.listdir(near):
-        if name.endswith(".jsonl") and name != mine:
-            try:
-                with open(os.path.join(folder, name[:-len(".jsonl")] + ".json"), encoding="utf-8") as f:
-                    paid.update(json.load(f).get("calls", []))
-            except (OSError, ValueError, AttributeError):
-                continue
-    return paid
-
-
-def load(folder):
+def load(folder, strict=False):
+    """Every session in the ledger. A damaged file is said out loud, or with
+    `strict` is an error: a limit can't be checked against money we can't see."""
     entries = []
     for name in sorted(os.listdir(folder)) if os.path.isdir(folder) else []:
-        if name.endswith(".json") and not name.startswith((".", "checks")):
-            try:
-                with open(os.path.join(folder, name), encoding="utf-8") as f:
-                    entry = json.load(f)
-            except (OSError, ValueError):
-                continue
-            if isinstance(entry, dict) and isinstance(entry.get("rows"), list):
-                entries.append(entry)
+        if not name.endswith(".json") or name.startswith((".", "checks")):
+            continue
+        try:
+            with open(os.path.join(folder, name), encoding="utf-8") as f:
+                entry = json.load(f)
+            if not isinstance(entry, dict) or not isinstance(entry.get("rows"), list):
+                raise ValueError("not a ledger entry")
+        except (OSError, ValueError) as err:
+            if strict:
+                raise ValueError(f"cannot read {name} in the ledger: {err}") from err
+            print(f"meter: skipped {name} in the ledger: {err}", file=sys.stderr)
+            continue
+        entries.append(entry)
     return entries
+
+
+def paid_elsewhere(entries, here):
+    """Calls the ledger already has under sessions other than `here`: a fork or
+    a resumed session copies those lines into its own transcript."""
+    return {key for e in entries if e.get("session") not in here for key in e.get("calls", [])}
 
 
 def day_start(day):

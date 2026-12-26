@@ -3,6 +3,7 @@
 """Spend limits: the check a loop runner makes before each tick, and the hook
 that stops a session in the middle of one."""
 import json
+import math
 import os
 import re
 import time
@@ -22,6 +23,8 @@ def read_limits(path):
     if unknown:  # a misspelt limit must not look like no limit
         raise ValueError(f"{path} has {', '.join(unknown)}; the limits are {', '.join(LIMITS)}")
     limits = {k: float(raw[k]) for k in LIMITS if raw.get(k) is not None}
+    if not all(math.isfinite(v) for v in limits.values()):
+        raise ValueError(f"{path} has a limit that is not a real number")
     if not limits:
         raise ValueError(f"{path} sets none of {', '.join(LIMITS)}")
     return limits
@@ -39,7 +42,13 @@ def spent(projects, folder, now, only=None):
     today = day_of(now)
     midnight = now - now % 86400
     paths = only or [p for p in find_sessions(projects) if touched(p) >= midnight - 86400]
-    sessions = drop_repeats([read_session(p) for p in paths])
+    sessions = [read_session(p) for p in paths]
+    unread = [file for s in sessions for file in s["unread"]]
+    if unread:
+        raise ValueError(f"cannot read {unread[0]}")
+    here = {s["session"] for s in sessions}
+    entries = ledger.load(folder, strict=True)
+    drop_repeats(sessions, ledger.paid_elsewhere(entries, here))
     day, each = {"usd": 0.0, "tokens": 0}, {}
     for session in sessions:
         calls = [c for p in session["parts"] for c in p["calls"].values()]
@@ -47,19 +56,20 @@ def spent(projects, folder, now, only=None):
         if current["tokens"]:
             each[session["session"]] = total(calls)["usd"]
         day = {k: day[k] + current[k] for k in day}
-    here = {s["session"] for s in sessions}
-    for entry in ledger.load(folder):
+    for entry in entries:
         if entry.get("session") in here:
             continue
         rows = [r for r in entry["rows"] if r.get("day") == today]
         day["usd"] += sum(r["usd"] for r in rows)
         day["tokens"] += sum(r[k] for r in rows for k in KINDS)
+    if not all(math.isfinite(v) for v in day.values()):
+        raise ValueError("the ledger holds a sum that is not a number")
     return day, each
 
 
 def touched(path):
     """Newest write to a transcript or any of its subagents'."""
-    newest = os.path.getmtime(path)
+    newest = os.lstat(path).st_mtime
     for root, _, names in os.walk(path[:-len(".jsonl")]):
         newest = max([newest] + [os.path.getmtime(os.path.join(root, n)) for n in names if n.endswith(".jsonl")])
     return newest
