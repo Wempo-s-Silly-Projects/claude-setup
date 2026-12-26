@@ -14,6 +14,7 @@ import unittest
 from unittest import mock
 
 import meter
+import start
 from prices import cost
 
 HAIKU, OPUS = "claude-haiku-5-5", "claude-opus-5-5"
@@ -292,6 +293,37 @@ class Brakes(Sandbox):
         path = self.session("a", call(self.now, "m1"))
         self.run_meter("save", stdin={"transcript_path": path, "cwd": self.root})
         self.assertAlmostEqual(self.rows("a")[0]["usd"], ONE_CALL, places=6)
+
+
+class StartTest(unittest.TestCase):
+    """start.py: what a session costs before it does anything."""
+
+    def show(self, *entries, budget=36000):
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join(folder, "s.jsonl")
+            with open(path, "w", encoding="utf-8") as f:
+                f.write("not json\n" + "".join(json.dumps(e) + "\n" for e in entries))
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                code = start.main(["show", path, "--json", "--budget", str(budget)])
+        return code, json.loads(out.getvalue())
+
+    def test_counts_only_the_first_call(self):
+        code, seen = self.show(*call(1, "m1"), *call(2, "m2", input_tokens=99999))
+        self.assertEqual((code, seen["first_call"]), (0, 1210))
+
+    def test_over_the_budget_fails(self):
+        self.assertEqual(self.show(*call(1, "m1"), budget=1209)[0], 1)
+        self.assertEqual(self.show(*call(1, "m1"), budget=1210)[0], 0)
+
+    def test_no_call_at_all_is_not_a_pass(self):
+        self.assertEqual(self.show()[0], 1)
+
+    def test_names_what_each_connector_adds(self):
+        tools = {"type": "attachment", "attachment": {"type": "deferred_tools_delta", "addedLines": [
+            "mcp__Big__" + "x" * 380, "mcp__Small__y", "WebFetch"]}}
+        seen = self.show(tools, *call(1, "m1"))[1]
+        self.assertEqual(list(seen["connectors"]), ["Big", "Small"])
 
 
 if __name__ == "__main__":

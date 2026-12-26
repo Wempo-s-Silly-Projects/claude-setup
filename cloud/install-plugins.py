@@ -36,6 +36,7 @@ CLOUD = os.environ.get("CLAUDE_SETUP_CLOUD") == "1"
 def skipped_here(name):
     return name in NEVER_INSTALL or (CLOUD and name.split("@")[0].endswith("-lsp"))
 
+
 # Dropped from the setup: not used for forum work, or not worth what they add to
 # every session (see PLUGINS.md). Uninstalled where an older run of this
 # installer put them, so they stop loading.
