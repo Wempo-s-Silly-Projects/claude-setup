@@ -7,8 +7,6 @@ Usage: install-plugins.py path/to/settings.json
 Reads the marketplaces (extraKnownMarketplaces) and plugins (enabledPlugins)
 from the desktop settings.json, so that file stays the one list to edit, then
 runs `claude plugin marketplace add` and `claude plugin install` for each.
-Afterwards it finishes the parts of ECC a plugin install leaves out: the
-language rules and the npm packages its scripts need.
 
 It runs from the cloud environment's setup script, which must finish in about
 five minutes and must not fail the session. So every command has a timeout,
@@ -37,43 +35,54 @@ CLOUD = os.environ.get("CLAUDE_SETUP_CLOUD") == "1"
 
 def skipped_here(name):
     return name in NEVER_INSTALL or (CLOUD and name.split("@")[0].endswith("-lsp"))
-# Dropped from the setup on 2026-12-16 (not used for forum work). Uninstalled
-# where an older run of this installer put them, so they stop loading.
+
+# Dropped from the setup: not used for forum work, or not worth what they add to
+# every session (see PLUGINS.md). Uninstalled where an older run of this
+# installer put them, so they stop loading.
 RETIRED = {
     "agent-sdk-dev@anthropic-plugin-directory",
+    "aikido@claude-plugins-official",
     "amplitude@anthropic-plugin-directory",
     "browser-use@anthropic-plugin-directory",
     "canva@anthropic-plugin-directory",
     "clangd-lsp@claude-plugins-official",
+    "claude-code-setup@anthropic-plugin-directory",
+    "claude-md-management@anthropic-plugin-directory",
     "code-modernization@anthropic-plugin-directory",
+    "code-review-anthropics@anthropic-plugin-directory",
     "code-simplifier@anthropic-plugin-directory",
+    "coderabbit@anthropic-plugin-directory",
+    "commit-commands@anthropic-plugin-directory",
     "context7@anthropic-plugin-directory",
     "csharp-lsp@claude-plugins-official",
     "data-engineering@claude-plugins-official",
+    "ecc@ecc",
     "exa-deep-research@anthropic-plugin-directory",
+    "feature-dev@anthropic-plugin-directory",
     "figma@claude-plugins-official",
+    "firecrawl@anthropic-plugin-directory",
     "github@anthropic-plugin-directory",
+    "icons@fontawesome-agent-tools",
     "jdtls-lsp@claude-plugins-official",
     "knowledge-catalog@anthropic-plugin-directory",
     "kotlin-lsp@claude-plugins-official",
     "lua-lsp@claude-plugins-official",
+    "mcp-server-dev@anthropic-plugin-directory",
     "mcp-tunnels@anthropic-plugin-directory",
     "microsoft-docs@anthropic-plugin-directory",
     "new-relic@anthropic-plugin-directory",
     "php-lsp@claude-plugins-official",
     "playground@anthropic-plugin-directory",
+    "plugin-dev@anthropic-plugin-directory",
+    "pr-review-toolkit@anthropic-plugin-directory",
     "project-artifact@anthropic-plugin-directory",
+    "remember@claude-plugins-official",
+    "skill-creator@anthropic-plugin-directory",
     "superdesign@anthropic-plugin-directory",
     "swift-lsp@claude-plugins-official",
     "ui-theme-designer@anthropic-plugin-directory",
     "windsor.ai-ads-and-marketing-data@anthropic-plugin-directory",
 }
-ECC_MARKETPLACE = "ecc"
-# common and web ship in this repo (rules/ecc/). ECC's README: "Claude Code plugins cannot distribute rules, so add only the
-# rule packs you actually want" (common + your stack). These are the stacks
-# our repos use: JS (typescript pack), the Python hook scripts, and Ruby for
-# the Discourse repo. https://github.com/affaan-m/ECC#claude-code-details
-ECC_RULES_WANTED = {"typescript", "python", "ruby"}
 
 START = time.monotonic()
 
@@ -153,42 +162,6 @@ def config_dir():
     return os.environ.get("CLAUDE_CONFIG_DIR") or os.path.expanduser("~/.claude")
 
 
-def finish_ecc():
-    """Add what `claude plugin install ecc@ecc` leaves out."""
-    plugins = os.path.join(config_dir(), "plugins")
-
-    # Rules cannot ship inside a plugin. The language sets are scoped with
-    # `paths:`, so they only load when a matching file is being worked on.
-    upstream = os.path.join(plugins, "marketplaces", ECC_MARKETPLACE, "rules")
-    target = os.path.join(config_dir(), "rules", "ecc")
-    copied = 0
-    if os.path.isdir(upstream):
-        for name in sorted(os.listdir(upstream)):
-            src = os.path.join(upstream, name)
-            if os.path.isdir(src) and name in ECC_RULES_WANTED:
-                shutil.copytree(src, os.path.join(target, name), dirs_exist_ok=True)
-                copied += 1
-    print(f"claude-setup: ECC language rule sets added: {copied} of {len(ECC_RULES_WANTED)}")
-
-    # The plugin install skips ECC's npm packages (its package.json uses
-    # overrides), but its scripts need them. --ignore-scripts keeps package
-    # install scripts from running, as ECC's own installer does.
-    cache = os.path.join(plugins, "cache", ECC_MARKETPLACE, "ecc")
-    versions = sorted(os.listdir(cache)) if os.path.isdir(cache) else []
-    for version in versions:
-        root = os.path.join(cache, version)
-        if not os.path.isfile(os.path.join(root, "package.json")):
-            continue
-        if os.path.isdir(os.path.join(root, "node_modules")):
-            continue
-        ok, note = run(
-            ["npm", "install", "--omit=dev", "--ignore-scripts", "--no-audit",
-             "--no-fund", "--loglevel=error"],
-            cwd=root,
-        )
-        print(f"claude-setup: ECC npm packages {'installed' if ok else 'not installed: ' + note}")
-
-
 def main(argv):
     if len(argv) != 2:
         print(__doc__.strip(), file=sys.stderr)
@@ -201,8 +174,6 @@ def main(argv):
     remove_retired(settings)
     add_marketplaces(settings)
     wanted, failed = install_plugins(settings)
-    if f"ecc@{ECC_MARKETPLACE}" in wanted and f"ecc@{ECC_MARKETPLACE}" not in failed:
-        finish_ecc()
     print(
         f"claude-setup: {len(wanted) - len(failed)} of {len(wanted)} plugins "
         f"installed in {time.monotonic() - START:.0f}s"

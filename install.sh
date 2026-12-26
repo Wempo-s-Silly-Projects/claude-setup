@@ -32,7 +32,7 @@ BACKUP="$DEST/backup-$(date +%Y%m%d-%H%M%S)"
 
 mkdir -p "$DEST"
 backed_up=0
-for item in CLAUDE.md settings.json rules hooks skills .remember; do
+for item in CLAUDE.md settings.json rules hooks meter skills; do
   if [ -e "$DEST/$item" ]; then
     mkdir -p "$BACKUP"
     cp -R "$DEST/$item" "$BACKUP/"
@@ -42,11 +42,17 @@ done
 [ "$backed_up" = 1 ] && echo "Backed up existing files to $BACKUP"
 
 cp "$SRC/CLAUDE.md" "$DEST/CLAUDE.md"
-mkdir -p "$DEST/rules" "$DEST/hooks"
-cp -R "$SRC/rules/." "$DEST/rules/"
+mkdir -p "$DEST/hooks"
+# Older versions copied ECC's rule packs here, and Claude loads every rule file
+# it finds. CLAUDE.md replaced them; the backup above still has them.
+rm -rf "${DEST:?}/rules/ecc"
 # Hook scripts settings.json runs: the hard-rule guard and the compaction rules.
 cp "$SRC/hooks/guard.py" "$SRC/hooks/hard-rules.sh" "$DEST/hooks/"
 chmod +x "$DEST/hooks/guard.py" "$DEST/hooks/hard-rules.sh"
+# The cost meter those hooks run (meter/README.md).
+rm -rf "${DEST:?}/meter"
+mkdir -p "$DEST/meter"
+cp "$SRC"/meter/*.py "$SRC"/meter/*.json "$DEST/meter/"
 # Skills: each one replaces its old copy whole, so two versions never mix.
 # Skills of your own in ~/.claude/skills/ are left alone.
 mkdir -p "$DEST/skills"
@@ -66,8 +72,6 @@ if [ "$CLOUD" = 1 ]; then
   PLUGINS=1
 else
   cp "$SRC/settings.json" "$DEST/settings.json"
-  mkdir -p "$DEST/.remember"
-  cp -Rn "$SRC/.remember/." "$DEST/.remember/" 2>/dev/null || true
   if [ "$PLUGINS" = 1 ]; then
     echo "Installed. Adding the plugins now; restart Claude Code when it finishes."
   else
