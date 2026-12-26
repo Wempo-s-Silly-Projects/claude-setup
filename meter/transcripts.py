@@ -109,7 +109,10 @@ def merge_call(calls, key, fresh):
 def read_file(path, agent):
     """(calls, commits, facts) of one transcript file."""
     calls, commits, facts, last_ts, committing = {}, [], {"cwds": []}, 0.0, set()
-    for entry in read_lines(path):
+    entries = list(read_lines(path))
+    if not entries and os.path.getsize(path):
+        raise OSError(f"{path} holds no readable line")
+    for entry in entries:
         ts = stamp(entry.get("timestamp")) or last_ts
         last_ts = ts or last_ts
         branch = entry.get("gitBranch")
@@ -184,6 +187,18 @@ def read_session(path):
             "unread": unread}
 
 
+def read_sessions(paths):
+    """Every session once, also when its transcript sits in two folders."""
+    sessions = {}
+    for session in map(read_session, paths):
+        known = sessions.setdefault(session["session"], session)
+        if known is not session:
+            known["parts"] += session["parts"]
+            known["unread"] += session["unread"]
+            known["facts"] = {**session["facts"], **known["facts"]}
+    return list(sessions.values())
+
+
 def drop_repeats(sessions, paid=()):
     """A resumed or forked session copies old lines. Count each call once, in
     the session that finished first. `paid` holds ids of calls the ledger already has."""
@@ -191,8 +206,11 @@ def drop_repeats(sessions, paid=()):
         return max((c["ts"] for p in session["parts"] for c in p["calls"].values()), default=0.0)
     seen = set()
     for session in sorted(sessions, key=lambda s: (finished(s), s["session"])):
+        session["copied"] = False
         for part in session["parts"]:
+            before = len(part["calls"])
             part["calls"] = {k: c for k, c in part["calls"].items() if k not in seen and k[0] not in paid}
+            session["copied"] |= len(part["calls"]) < before
             seen.update(part["calls"])
     return sessions
 

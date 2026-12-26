@@ -24,7 +24,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ledger  # noqa: E402
 import limits as brake  # noqa: E402
 from commits import Repo, git  # noqa: E402
-from transcripts import KINDS, day_of, drop_repeats, find_sessions, read_session  # noqa: E402
+from transcripts import KINDS, day_of, drop_repeats, find_sessions, read_session, read_sessions  # noqa: E402
 
 STOP, UNSURE = 3, 2
 
@@ -53,7 +53,7 @@ def started(sessions):
 
 
 def collect(args):
-    sessions = [read_session(p) for p in find_sessions(args.projects)]
+    sessions = read_sessions(find_sessions(args.projects))
     drop_repeats(sessions, ledger.paid_elsewhere(ledger.load(args.ledger), {s["session"] for s in sessions}))
     repos = repos_at(args.repo, started(sessions))
     saved = [e for e in (ledger.save(s, repos, args.ledger) for s in sessions) if e]

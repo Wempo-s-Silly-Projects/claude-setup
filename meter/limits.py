@@ -9,7 +9,7 @@ import re
 import time
 
 import ledger
-from transcripts import KINDS, day_of, drop_repeats, find_sessions, read_session
+from transcripts import KINDS, day_of, drop_repeats, find_sessions, read_sessions
 
 LIMITS = ("usd_per_session", "usd_per_day", "tokens_per_day")
 WRAP_UP = re.compile(r"^\s*git (?:add|commit|push|status|diff|log)\b[^;&|`$<>\n]*$")
@@ -42,10 +42,12 @@ def spent(projects, folder, now, only=None):
     today = day_of(now)
     midnight = now - now % 86400
     paths = only or [p for p in find_sessions(projects) if touched(p) >= midnight - 86400]
-    sessions = [read_session(p) for p in paths]
+    sessions = read_sessions(paths)
     unread = [file for s in sessions for file in s["unread"]]
     if unread:
         raise ValueError(f"cannot read {unread[0]}")
+    if not all(c["ts"] for s in sessions for p in s["parts"] for c in p["calls"].values()):
+        raise ValueError("a transcript has calls with no time, so their day is unknown")
     here = {s["session"] for s in sessions}
     entries = ledger.load(folder, strict=True)
     drop_repeats(sessions, ledger.paid_elsewhere(entries, here))
@@ -62,8 +64,6 @@ def spent(projects, folder, now, only=None):
         rows = [r for r in entry["rows"] if r.get("day") == today]
         day["usd"] += sum(r["usd"] for r in rows)
         day["tokens"] += sum(r[k] for r in rows for k in KINDS)
-    if not all(math.isfinite(v) for v in day.values()):
-        raise ValueError("the ledger holds a sum that is not a number")
     return day, each
 
 

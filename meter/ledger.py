@@ -9,6 +9,7 @@ push, the PR, the report) belongs to that last commit. A subagent that commits
 is matched to its own commits first. No commit at all means waste.
 """
 import json
+import math
 import os
 import sys
 import tempfile
@@ -113,26 +114,43 @@ def write_json(path, value):
 
 def save(session, repos, folder):
     rows = rows_of(session, repos)
+    path = os.path.join(folder, session["session"] + ".json")
     if not rows:
+        if session.get("copied") and os.path.exists(path):
+            os.unlink(path)  # every call in it is on another session's bill now
         return None
     entry = {"session": session["session"], "first_prompt_tokens": first_prompt(session),
              "usd": round(sum(r["usd"] for r in rows), 6), "rows": rows,
              "calls": sorted({key[0] for p in session["parts"] for key in p["calls"] if key[0]})}
-    write_json(os.path.join(folder, session["session"] + ".json"), entry)
+    write_json(path, entry)
     return entry
+
+
+def countable(entry):
+    """Can this entry's money be added up? Each row needs a day and real sums."""
+    if not isinstance(entry, dict) or not isinstance(entry.get("rows"), list):
+        return False
+    try:
+        for row in entry["rows"]:
+            day_start(row["day"])
+            if not all(math.isfinite(row[k]) and row[k] >= 0 for k in ("usd", *KINDS)):
+                return False
+    except (KeyError, TypeError, ValueError):
+        return False
+    return True
 
 
 def load(folder, strict=False):
     """Every session in the ledger. A damaged file is said out loud, or with
     `strict` is an error: a limit can't be checked against money we can't see."""
     entries = []
-    for name in sorted(os.listdir(folder)) if os.path.isdir(folder) else []:
+    for name in sorted(os.listdir(folder)) if os.path.exists(folder) else []:
         if not name.endswith(".json") or name.startswith((".", "checks")):
             continue
         try:
             with open(os.path.join(folder, name), encoding="utf-8") as f:
                 entry = json.load(f)
-            if not isinstance(entry, dict) or not isinstance(entry.get("rows"), list):
+            if not countable(entry):
                 raise ValueError("not a ledger entry")
         except (OSError, ValueError) as err:
             if strict:
