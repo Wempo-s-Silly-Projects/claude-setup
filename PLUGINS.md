@@ -16,6 +16,26 @@ Run these inside Claude Code:
 `claude-plugins-official` and `anthropic-plugin-directory` are built in.
 
 ## Plugins
+first run:
+if u use npm/npx:
+```bash
+npx ecc-universal@2.2.3 setup
+```
+if u use pnpm:
+```bash
+pnpm dlx ecc-universal@2.2.3 setup
+# Or
+pnpx ecc-universal@2.2.3 setup
+``` 
+if you use Yarn 2+:
+```bash
+yarn dlx ecc-universal@2.2.3 setup
+```
+if you use Bun:
+```bash
+bunx ecc-universal@2.2.3 setup
+```
+then
 
 ```text
 /plugin install aikido@claude-plugins-official
@@ -25,7 +45,6 @@ Run these inside Claude Code:
 /plugin install code-review-anthropics@anthropic-plugin-directory
 /plugin install coderabbit@anthropic-plugin-directory
 /plugin install commit-commands@anthropic-plugin-directory
-/plugin install ecc@ecc
 /plugin install feature-dev@anthropic-plugin-directory
 /plugin install firecrawl@anthropic-plugin-directory
 /plugin install frontend-design@anthropic-plugin-directory
@@ -44,7 +63,7 @@ Run these inside Claude Code:
 /plugin install typescript-lsp@claude-plugins-official
 ```
 
-24 plugins in total. Restart Claude Code after installing.
+23 plugins in total. Restart Claude Code after installing.
 
 In a cloud session none of this is typed by hand: `install.sh --cloud`
 installs the same list from `settings.json` (see
