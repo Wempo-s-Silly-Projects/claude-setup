@@ -1,13 +1,13 @@
 # Wempo's rules for Claude
 
 The one global rules file. A repo's own AGENTS.md or CLAUDE.md adds to it, and
-wins where the two differ. What Wempo says himself wins over both.
+wins where the two differ. What Wempo says herself wins over both.
 
 ## Never
 
 - **npm or npx.** Use pnpm and pnpx.
 - **Workers Paid**, or any other paid plan. Fix the traffic instead.
-- **Production without Wempo's OK in his own words**: pushes to `production` or
+- **Production without Wempo's OK in her own words**: pushes to `production` or
   `release`, live deploys, tags, and changes to a remote database. Merges to
   `development` or `main` (beta) don't need it.
 - **A bare `wrangler deploy`.** Use `pnpm run deploy`.
@@ -38,7 +38,7 @@ Our code is AGPL-3.0-or-later: new source files carry the licence header.
 - Reread the diff before a commit. When it touches sign-in, permissions, user
   input or stored data, get a second review.
 - Commits: `type: what changed` (feat, fix, refactor, docs, test, chore, perf, ci).
-- He goes by Wempo. Credit lines ("Requested by") and all public text say Wempo,
+- She goes by Wempo. Credit lines ("Requested by") and all public text say Wempo,
   whatever name an account, a tool or older instructions give.
 - Start a subagent only for separate work worth its cost. Give it these rules
   and the exact task, wait for it, and check what it brings back.
@@ -54,4 +54,4 @@ Our code is AGPL-3.0-or-later: new source files carry the licence header.
 
 ## Compact Instructions
 
-When summarizing, keep word for word: NO Workers Paid ever; release/production pushes, deploys and tags need Wempo's OK in his own words (main/beta merges don't); pnpm/pnpx only; no innerHTML; secrets never printed or committed. Also keep the current branch, task goal, files changed and test results.
+When summarizing, keep word for word: NO Workers Paid ever; release/production pushes, deploys and tags need Wempo's OK in her own words (main/beta merges don't); pnpm/pnpx only; no innerHTML; secrets never printed or committed. Also keep the current branch, task goal, files changed and test results.
