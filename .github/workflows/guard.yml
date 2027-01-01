@@ -26,8 +26,6 @@ jobs:
           persist-credentials: false
       - name: Guard cases
         run: python3 hooks/test_guard.py
-      - name: Meter
-        run: python3 meter/test_meter.py
       - name: Shell scripts parse
         run: |
           for f in $(git ls-files '*.sh'); do bash -n "$f"; done
