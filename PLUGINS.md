@@ -9,7 +9,7 @@ Run these inside Claude Code:
 ```text
 /plugin marketplace add GoogleChrome/modern-web-guidance
 /plugin marketplace add cloudflare/skills
-/plugin marketplace add https://github.com/affaan-m/ECC.git
+/plugin marketplace add affaan-m/ECC
 /plugin marketplace add FortAwesome/fontawesome-agent-tools
 ```
 
