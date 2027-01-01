@@ -33,10 +33,12 @@ GitHub, then runs `bash install.sh --cloud`. That writes into `~/.claude`:
 | File | In the cloud |
 |---|---|
 | `CLAUDE.md` | Installed as is. |
-| `meter/` | Copied to `~/.claude/meter/`. |
+| `rules/ecc/` | Installed as is. |
 | `skills/` | Each skill copied to `~/.claude/skills/<name>/`, replacing its old copy. |
 | `settings.json` | Installed without the keys listed below. |
-| Plugins | The 9 from `settings.json`, minus the three `*-lsp` ones. See [Plugins](#plugins). |
+| Plugins | All 24 from `settings.json` are installed, with their marketplaces. See [Plugins](#plugins). |
+| ECC | The plugin, its npm packages and the TypeScript, Python and Ruby rule sets. See [ECC](#ecc). |
+| `.remember/` | Skipped. The `remember` plugin keeps its notes in the project folder, and a cloud container is thrown away anyway. |
 
 The script always exits 0. If GitHub is unreachable or the install fails, the
 session starts without the setup instead of failing to start.
@@ -54,17 +56,17 @@ same `settings.json`, so there is still only one file to edit.
 | `env.CLAUDE_AUTOCOMPACT_PCT_OVERRIDE` | The cloud host sets this to fit the session's context window. |
 | `env.CLAUDE_CODE_SUBAGENT_MODEL` | The cloud host manages model routing. Claude Code ignores this key there and logs a warning. |
 
-Everything else carries over: the hooks, `includeCoAuthoredBy`, the skill
-overrides and the marketplaces.
+Everything else carries over: the hooks,
+`includeCoAuthoredBy`, the marketplaces and the ECC plugin options.
 
 ## Plugins
 
 [`install-plugins.py`](install-plugins.py) runs at the end of
 `install.sh --cloud`. It reads the marketplaces and the plugin list from
-`settings.json` (the same list as [PLUGINS.md](../PLUGINS.md)), then runs
+`settings.json` (the same 24 as [PLUGINS.md](../PLUGINS.md)), then runs
 `claude plugin marketplace add` and `claude plugin install` for each, with no
-prompts. Checked on 2026-12-26 in a cloud container: all six installed in 17 to
-26 seconds (the older, longer list took 68).
+prompts. Checked on 2026-12-16 in a cloud container: all of them installed in
+about 3 minutes, and a new Claude process in that container loaded them.
 
 - A plugin that fails to install is reported in the setup log and skipped.
 - Plugins dropped from the setup (`RETIRED` in the script) are uninstalled if an older run installed them.
@@ -81,6 +83,28 @@ prompts. Checked on 2026-12-26 in a cloud container: all six installed in 17 to
   costs some tokens per session. To slim it down, set a plugin to `false` in
   `settings.json`.
 
+## ECC
+
+`claude plugin install ecc@ecc` brings ECC's agents, skills, commands and
+hooks. The cloud install then adds the two parts a plugin install leaves out:
+
+- **Rules.** `common` and `web` ship in this repo. Plugins can't carry
+  rules, and ECC's README says to add only the packs for the stacks you use,
+  so just `typescript` (our JavaScript), `python` (the hook scripts) and
+  `ruby` (the Discourse repo) are copied from the ECC checkout into
+  `~/.claude/rules/ecc/`. They are scoped with `paths:`, so each one only
+  loads when a matching file is being worked on. Nothing else from ECC is
+  copied by hand: its agents, skills, commands and hooks come from the
+  plugin only, as the README asks.
+- **npm packages.** ECC's scripts need five small packages that the plugin
+  install skips. They are installed with `npm install --omit=dev
+  --ignore-scripts` in the plugin's folder, the same way ECC's own installer
+  does it.
+
+Not installed, because they do nothing for Claude Code in the cloud: ECC's
+configs for other tools (Codex, OpenCode, Cursor and the rest), its desktop
+dashboard and its Docker files.
+
 ## Good to know
 
 - **Updates take up to two days to show.** Anthropic caches the container
@@ -93,10 +117,12 @@ prompts. Checked on 2026-12-26 in a cloud container: all six installed in 17 to
   `.claude/settings.json` are ignored, so the setup script is the only way to
   get this setup's hooks and output style into threads. Each repository's
   `CLAUDE.md` and `.claude/rules/` are still read.
-- **The meter's Stop hook also runs in the cloud.** It writes this session's
-  cost to the ledger and never sends Claude back to work. In a project thread
-  the ledger is `/mnt/project-files/agent-ledger/`, which outlives the
-  container.
+- **ECC's hooks run too.** `pluginConfigs` turns them on with the `standard`
+  profile, as on the desktop. To keep ECC's skills and agents but not its
+  hooks, set `hooks_enabled` to `false` in `settings.json`.
+- **The Stop hook also runs in the cloud.** It sends Claude back to add `###`
+  headings when a final message is 26 to 89 words long. In a project thread
+  that can cost one extra turn.
 - **Anyone who can use the environment can read its setup script.** This one
   holds no secrets; keep it that way.
 - **Self-hosted environments** assemble `~/.claude` from the runner host
