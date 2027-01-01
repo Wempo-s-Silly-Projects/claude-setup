@@ -7,20 +7,20 @@
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "Bash|Read|Grep|Edit|Write|MultiEdit",
+        "matcher": "Edit|Write|MultiEdit",
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/hooks/guard.py\"",
-            "timeout": 10
+            "command": "echo 'BLOCK CHECK: Ensure you have already explained the root cause, edge cases, and step-by-step plan in text before modifying files.'"
           }
         ]
       },
       {
+        "matcher": "Bash|Edit|Write|MultiEdit",
         "hooks": [
           {
             "type": "command",
-            "command": "m=\"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/meter/meter.py\"; [ -z \"${WEMPO_LIMITS:-}\" ] || [ ! -f \"$m\" ] || python3 \"$m\" stop",
+            "command": "python3 \"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/hooks/guard.py\"",
             "timeout": 10
           }
         ]
@@ -48,28 +48,6 @@
           }
         ]
       }
-    ],
-    "Stop": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "m=\"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/meter/meter.py\"; [ ! -f \"$m\" ] || python3 \"$m\" save",
-            "timeout": 30
-          }
-        ]
-      }
-    ],
-    "SessionEnd": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "m=\"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/meter/meter.py\"; [ ! -f \"$m\" ] || python3 \"$m\" save",
-            "timeout": 30
-          }
-        ]
-      }
     ]
   },
   "syncClaudeAiPlugins": false,
@@ -86,15 +64,30 @@
     ]
   },
   "enabledPlugins": {
+    "ecc@ecc": true,
     "frontend-design@anthropic-plugin-directory": true,
     "superpowers@anthropic-plugin-directory": true,
+    "code-review-anthropics@anthropic-plugin-directory": true,
+    "skill-creator@anthropic-plugin-directory": true,
+    "claude-md-management@anthropic-plugin-directory": true,
+    "feature-dev@anthropic-plugin-directory": true,
     "security-guidance@anthropic-plugin-directory": true,
     "typescript-lsp@claude-plugins-official": true,
+    "claude-code-setup@anthropic-plugin-directory": true,
+    "commit-commands@anthropic-plugin-directory": true,
+    "pr-review-toolkit@anthropic-plugin-directory": true,
     "pyright-lsp@claude-plugins-official": true,
+    "plugin-dev@anthropic-plugin-directory": true,
     "hookify@anthropic-plugin-directory": true,
+    "remember@claude-plugins-official": true,
+    "firecrawl@anthropic-plugin-directory": true,
+    "mcp-server-dev@anthropic-plugin-directory": true,
+    "coderabbit@anthropic-plugin-directory": true,
     "cloudflare@anthropic-plugin-directory": true,
+    "aikido@claude-plugins-official": true,
     "ruby-lsp@claude-plugins-official": true,
-    "modern-web-guidance@googlechrome": true
+    "modern-web-guidance@googlechrome": true,
+    "icons@fontawesome-agent-tools": true
   },
   "extraKnownMarketplaces": {
     "googlechrome": {
@@ -102,10 +95,36 @@
         "source": "github",
         "repo": "GoogleChrome/modern-web-guidance"
       }
+    },
+    "cloudflare": {
+      "source": {
+        "source": "github",
+        "repo": "cloudflare/skills"
+      }
+    },
+    "ecc": {
+      "source": {
+        "source": "github",
+        "repo": "affaan-m/ECC"
+      }
+    },
+    "fontawesome-agent-tools": {
+      "source": {
+        "source": "github",
+        "repo": "FortAwesome/fontawesome-agent-tools"
+      }
     }
   },
   "sandbox": {
     "enabled": true
+  },
+  "pluginConfigs": {
+    "ecc@ecc": {
+      "options": {
+        "hooks_enabled": true,
+        "hook_profile": "standard"
+      }
+    }
   },
   "tui": "default",
   "skipWorkflowUsageWarning": true,
@@ -146,21 +165,5 @@
       "Bash(npm *)",
       "Bash(npx *)"
     ]
-  },
-  "skillOverrides": {
-    "claude-api": "name-only",
-    "dataviz": "name-only",
-    "keybindings-help": "name-only",
-    "plugin-authoring": "name-only",
-    "update-config": "name-only",
-    "anthropic-skills:android-widget-builder": "name-only",
-    "anthropic-skills:docx": "name-only",
-    "anthropic-skills:import-memory": "name-only",
-    "anthropic-skills:iphone-widget-builder": "name-only",
-    "anthropic-skills:morning": "name-only",
-    "anthropic-skills:pdf": "name-only",
-    "anthropic-skills:pptx": "name-only",
-    "anthropic-skills:skill-creator": "name-only",
-    "anthropic-skills:xlsx": "name-only"
   }
 }
